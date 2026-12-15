@@ -892,7 +892,7 @@
 
     async function fetchCompetitors() {
       const badge = document.getElementById('dataSourceBadge');
-      badge.textContent = '공공데이터 조회 중...';
+      badge.textContent = '데이터 조회 중...';
       badge.className = 'px-2 py-0.5 text-[11px] font-medium rounded-full bg-amber-100 text-amber-800';
 
       drawCenterAndRadius();
@@ -915,7 +915,7 @@
         state.totalCount = data.totalCount ?? state.stores.length;
         fetchPopulation(data.areaInfo?.stdgCd || '');
 
-        badge.textContent = '공공데이터 실시간 연동';
+        badge.textContent = '데이터 실시간 연동';
         badge.className = 'px-2 py-0.5 text-[11px] font-medium rounded-full bg-emerald-100 text-emerald-800';
         renderAll();
         showToast(`반경 ${state.radius}m 내 ${state.totalCount}개 점포를 불러왔습니다.`);
