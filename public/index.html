@@ -633,27 +633,44 @@
           return;
         }
 
-        const firstValid = items.find((i) => Number(i.avgSales) > 0) || items[0];
-        const annualWon = Number(firstValid.avgSales || 0);
-        const annualManwon = annualWon > 10000000 ? Math.round(annualWon / 10000) : Math.round(annualWon / 10);
+        const parseAmtMan = (val) => {
+          const n = Number(String(val || 0).replace(/,/g, ''));
+          if (!n || isNaN(n)) return 0;
+          return n > 10000000 ? Math.round(n / 10000) : Math.round(n / 10);
+        };
+
+        const firstValid = items.find((i) => parseAmtMan(i.avgSales) > 0) || items[0];
+        let annualManwon = parseAmtMan(firstValid.avgSales);
+        let isEstimatedFromUnit = false;
+        if (annualManwon === 0) {
+          const unitManFirst = parseAmtMan(firstValid.areaUnitAvgSales);
+          if (unitManFirst > 0) {
+            annualManwon = unitManFirst * 15; // 15평(약 50㎡) 표준 매장 환산
+            isEstimatedFromUnit = true;
+          }
+        }
         const monthlyManwon = Math.round(annualManwon / 12);
 
         state.ftcMonthlyRev = monthlyManwon > 0 ? monthlyManwon : null;
         ftcKpi.textContent = monthlyManwon > 0 ? monthlyManwon.toLocaleString() : '-';
-        ftcMeta.textContent = `${data.yr}년 ${firstValid.area} · ${firstValid.industry}`;
-        ftcStatus.textContent = `${data.yr}년 공정위 공식 가맹점 매출 통계 (${items.length}개 업종)`;
+        ftcMeta.textContent = `${data.yr}년 ${firstValid.area} · ${firstValid.industry}${isEstimatedFromUnit ? ' (15평 환산)' : ''}`;
+        const sampleKeys = data.sampleItem ? ` [필드: ${Object.keys(data.sampleItem).join(', ')}]` : '';
+        ftcStatus.textContent = `${data.yr}년 공정위 공식 가맹점 매출 통계 (${items.length}개 업종)${isEstimatedFromUnit ? ' · 3.3㎡당 매출 기준 15평 환산 적용' + sampleKeys : ''}`;
 
         ftcBody.innerHTML = items.map((row) => {
-          const raw = Number(row.avgSales || 0);
-          const annMan = raw > 10000000 ? Math.round(raw / 10000) : Math.round(raw / 10);
+          const unitMan = parseAmtMan(row.areaUnitAvgSales);
+          let annMan = parseAmtMan(row.avgSales);
+          let estTag = '';
+          if (annMan === 0 && unitMan > 0) {
+            annMan = unitMan * 15;
+            estTag = ' <span class="text-[10px] text-slate-400">(15평 환산)</span>';
+          }
           const monMan = Math.round(annMan / 12);
-          const unitRaw = Number(row.areaUnitAvgSales || 0);
-          const unitMan = unitRaw > 10000000 ? Math.round(unitRaw / 10000) : Math.round(unitRaw / 10);
           return `
             <tr class="hover:bg-slate-50">
               <td class="py-2 px-3 font-medium text-slate-800">${row.area}</td>
               <td class="py-2 px-3 text-slate-700">${row.industry}</td>
-              <td class="py-2 px-3 font-semibold text-slate-900">${annMan.toLocaleString()}만 원</td>
+              <td class="py-2 px-3 font-semibold text-slate-900">${annMan.toLocaleString()}만 원${estTag}</td>
               <td class="py-2 px-3 font-semibold text-emerald-700">${monMan.toLocaleString()}만 원/월</td>
               <td class="py-2 px-3 text-slate-500">${unitMan > 0 ? unitMan.toLocaleString() + '만 원' : '-'}</td>
             </tr>
