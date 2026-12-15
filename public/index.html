@@ -679,7 +679,51 @@
           return n > 10000000 ? Math.round(n / 10000) : Math.round(n / 10);
         };
 
-        const firstValid = items.find((i) => parseAmtMan(i.avgSales) > 0) || items[0];
+        const FTC_INDUSTRY_MAP = {
+          I21201: ['커피', '카페', '음료'],
+          I212: ['커피', '카페', '음료'],
+          I21001: ['제과', '제빵', '빵'],
+          I21003: ['피자'],
+          I21004: ['패스트푸드', '버거'],
+          I21006: ['치킨'],
+          I21007: ['분식'],
+          I21008: ['아이스크림', '빙수'],
+          I201: ['한식'],
+          I202: ['중식'],
+          I203: ['일식'],
+          I204: ['서양'],
+          I205: ['외국식', '기타'],
+          I211: ['주점'],
+          G20405: ['편의점'],
+          G20404: ['슈퍼', '종합소매'],
+          G21503: ['화장품'],
+          G21601: ['안경'],
+          S207: ['이미용', '미용'],
+          S20701: ['이미용', '미용'],
+          S20802: ['세탁'],
+          S20803: ['세탁'],
+          P1: ['교육', '교과', '외국어'],
+        };
+        const kwList = [];
+        if (state.sclsCd && FTC_INDUSTRY_MAP[state.sclsCd]) kwList.push(...FTC_INDUSTRY_MAP[state.sclsCd]);
+        if (state.mclsCd && FTC_INDUSTRY_MAP[state.mclsCd]) kwList.push(...FTC_INDUSTRY_MAP[state.mclsCd]);
+        if (state.lclsCd && FTC_INDUSTRY_MAP[state.lclsCd]) kwList.push(...FTC_INDUSTRY_MAP[state.lclsCd]);
+        const sText = document.getElementById('sclsSelect')?.selectedOptions?.[0]?.textContent || '';
+        const mText = document.getElementById('mclsSelect')?.selectedOptions?.[0]?.textContent || '';
+        [sText, mText].forEach((txt) => {
+          if (!txt || txt.includes('전체')) return;
+          txt.split(/[\/·\s]+/).forEach((t) => { if (t.length >= 2) kwList.push(t); });
+        });
+
+        const hasValidSales = (i) => parseAmtMan(i.avgSales) > 0 || parseAmtMan(i.areaUnitAvgSales) > 0;
+        let firstValid = null;
+        for (const kw of kwList) {
+          firstValid = items.find((i) => hasValidSales(i) && (i.industry || '').includes(kw));
+          if (firstValid) break;
+        }
+        if (!firstValid) {
+          firstValid = items.find((i) => parseAmtMan(i.avgSales) > 0) || items.find(hasValidSales) || items[0];
+        }
         let annualManwon = parseAmtMan(firstValid.avgSales);
         let isEstimatedFromUnit = false;
         if (annualManwon === 0) {
@@ -706,7 +750,7 @@
           }
           const monMan = Math.round(annMan / 12);
           return `
-            <tr class="hover:bg-slate-50">
+            <tr class="${row === firstValid ? 'bg-emerald-50/70' : 'hover:bg-slate-50'}">
               <td class="py-2 px-3 font-medium text-slate-800">${row.area}</td>
               <td class="py-2 px-3 text-slate-700">${row.industry}</td>
               <td class="py-2 px-3 font-semibold text-slate-900">${annMan.toLocaleString()}만 원${estTag}</td>
@@ -1180,11 +1224,13 @@
     document.getElementById('mclsSelect').addEventListener('change', (e) => {
       state.mclsCd = e.target.value;
       populateSmallSelect(state.lclsCd, state.mclsCd);
+      fetchFtcSales();
       fetchCompetitors();
     });
 
     document.getElementById('sclsSelect').addEventListener('change', (e) => {
       state.sclsCd = e.target.value;
+      fetchFtcSales();
       fetchCompetitors();
     });
 
