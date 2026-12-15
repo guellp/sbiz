@@ -331,6 +331,22 @@
             </span>
           </div>
 
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <label for="inputActualRev" class="block text-xs font-semibold text-slate-800">실제(예상) 월 매출 입력 (만 원)</label>
+              <p id="bepAutoBenchHint" class="text-[11px] text-slate-500 mt-0.5">비워두면 기준 매출(3,800만 원)이 자동 적용됩니다.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="relative">
+                <input id="inputActualRev" type="number" min="0" step="10" placeholder="예: 4500" class="w-36 px-3 py-1.5 pr-11 text-xs font-semibold text-right bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 pointer-events-none">만 원</span>
+              </div>
+              <button id="resetActualRevBtn" type="button" class="px-2.5 py-1.5 text-[11px] font-medium text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg transition whitespace-nowrap">
+                기준값 사용
+              </button>
+            </div>
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
               <div>
@@ -395,7 +411,7 @@
               <div id="bepDailyCustomers" class="text-lg font-extrabold text-indigo-600 mt-1">0명/일</div>
             </div>
             <div class="p-3.5 rounded-xl border border-slate-200 bg-white">
-              <div class="text-[11px] text-slate-500">기준 매출 시 월 순이익</div>
+              <div id="bepEstProfitLabel" class="text-[11px] text-slate-500">기준 매출 시 월 순이익</div>
               <div id="bepEstProfit" class="text-lg font-extrabold text-emerald-600 mt-1">+0만 원</div>
             </div>
           </div>
@@ -1054,7 +1070,18 @@
 
     function updateBepCalculator() {
       const bench = LCLS_BENCHMARKS[state.lclsCd] || LCLS_BENCHMARKS[''];
-      const avgRev = state.ftcMonthlyRev || bench.baseRev;
+      const autoAvgRev = state.ftcMonthlyRev || bench.baseRev;
+      const autoSourceLabel = state.ftcMonthlyRev ? '공정위 가맹 평균 매출' : '업태 기준 매출';
+      const actualInputEl = document.getElementById('inputActualRev');
+      const rawActual = actualInputEl ? actualInputEl.value.trim() : '';
+      const hasCustomRev = rawActual !== '' && !isNaN(Number(rawActual)) && Number(rawActual) >= 0;
+      const avgRev = hasCustomRev ? Number(rawActual) : autoAvgRev;
+      const hintEl = document.getElementById('bepAutoBenchHint');
+      if (hintEl) {
+        hintEl.textContent = hasCustomRev
+          ? `직접 입력한 매출(${avgRev.toLocaleString()}만 원) 기준으로 계산 중 · ${autoSourceLabel}: ${autoAvgRev.toLocaleString()}만 원`
+          : `비워두면 ${autoSourceLabel}(${autoAvgRev.toLocaleString()}만 원)이 자동 적용됩니다.`;
+      }
       const rent = Number(document.getElementById('inputRent').value);
       const labor = Number(document.getElementById('inputLabor').value);
       const other = Number(document.getElementById('inputOther').value);
@@ -1082,7 +1109,11 @@
       profitEl.textContent = `${estProfit >= 0 ? '+' : ''}${estProfit.toLocaleString()}만 원`;
       profitEl.className = `text-lg font-extrabold mt-1 ${estProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
 
-      const sourceLabel = state.ftcMonthlyRev ? '공정위 가맹 평균 매출' : '업태 기준 매출';
+      const sourceLabel = hasCustomRev ? '입력한 실제 매출' : autoSourceLabel;
+      const profitLabelEl = document.getElementById('bepEstProfitLabel');
+      if (profitLabelEl) {
+        profitLabelEl.textContent = hasCustomRev ? '입력 매출 시 월 순이익' : '기준 매출 시 월 순이익';
+      }
       const badge = document.getElementById('bepVerdictBadge');
       const verdictText = document.getElementById('bepVerdictText');
       if (estProfit >= 300) {
@@ -1210,8 +1241,12 @@
       window.print();
     });
 
-    ['inputRent', 'inputLabor', 'inputOther', 'inputCogs', 'inputTicket', 'inputDays'].forEach((id) => {
+    ['inputActualRev', 'inputRent', 'inputLabor', 'inputOther', 'inputCogs', 'inputTicket', 'inputDays'].forEach((id) => {
       document.getElementById(id).addEventListener('input', () => updateBepCalculator());
+    });
+    document.getElementById('resetActualRevBtn').addEventListener('click', () => {
+      document.getElementById('inputActualRev').value = '';
+      updateBepCalculator();
     });
 
     document.getElementById('exportCsvBtn').addEventListener('click', () => {
