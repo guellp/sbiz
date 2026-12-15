@@ -205,10 +205,11 @@ async def fetch_ftc_sales(lcls_cd: str | None, region: str | None):
                             or it.get("slsAmt")
                             or next(
                                 (
-                                    v for k, v in it.items()
-                                    if k not in ("arUnitAvrgSlsAmt", "arUnitAvrgSls")
-                                    and ("sls" in k.lower() or "amt" in k.lower())
-                                    and str(v).replace(".", "", 1).isdigit()
+                                    str(v).replace(",", "")
+                                    for k, v in it.items()
+                                    if k not in ("arUnitAvrgSlsAmt", "arUnitAvrgSls", "yr", "year", "pageNo", "numOfRows")
+                                    and ("sls" in k.lower() or "amt" in k.lower() or "sale" in k.lower() or "rvn" in k.lower())
+                                    and str(v).replace(",", "").replace(".", "", 1).isdigit()
                                 ),
                                 None,
                             )
@@ -219,7 +220,7 @@ async def fetch_ftc_sales(lcls_cd: str | None, region: str | None):
                     if not region or region == "전국" or region in area_nm:
                         rows.append(row_obj)
                 final_rows = rows if rows else all_rows
-                return {"yr": yr, "endpoint": endpoint, "items": final_rows[:50]}
+                return {"yr": yr, "endpoint": endpoint, "items": final_rows[:50], "sampleItem": items[0]}
 
     return {"yr": None, "endpoint": endpoint, "items": [], "message": last_msg or "공정거래위원회 API 활용신청 여부 또는 연도 데이터를 확인해 주세요."}
 
