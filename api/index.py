@@ -272,7 +272,7 @@ async def fetch_population(stdg_cd: str | None, lat: float | None, lng: float | 
             return {"totalPop": 0, "households": 0, "message": "법정동 코드를 찾을 수 없습니다."}
 
         for ym in recent_year_months(4):
-            for extra in ({"lv": "1", "regSeCd": "1"}, {}):
+            for extra in ({"lv": "3", "regSeCd": "1"}, {"lv": "3"}):
                 params = {
                     "serviceKey": SERVICE_KEY,
                     "stdgCd": stdg_cd,
@@ -281,7 +281,7 @@ async def fetch_population(stdg_cd: str | None, lat: float | None, lng: float | 
                     "type": "json",
                     "resultType": "json",
                     "pageNo": 1,
-                    "numOfRows": 200,
+                    "numOfRows": 1000,
                     **extra,
                 }
                 try:
@@ -297,12 +297,18 @@ async def fetch_population(stdg_cd: str | None, lat: float | None, lng: float | 
                 if not items:
                     continue
 
+                matched_items = [
+                    it for it in items
+                    if str(it.get("stdgCd") or "").strip() == str(stdg_cd).strip()
+                ]
+                target_items = matched_items if matched_items else items
+
                 tot_pop = 0
                 hh_cnt = 0
                 male_pop = 0
                 female_pop = 0
                 area_parts = []
-                for it in items:
+                for it in target_items:
                     tp = int(float(it.get("totNmprCnt") or 0))
                     hh = int(float(it.get("hhCnt") or 0))
                     mp = int(float(it.get("maleNmprCnt") or it.get("mNmprCnt") or 0))
@@ -317,7 +323,7 @@ async def fetch_population(stdg_cd: str | None, lat: float | None, lng: float | 
                         if sgg or dong:
                             area_parts = [sgg, dong]
 
-                if tot_pop > 0 or hh_cnt > 0:
+                if (tot_pop > 0 or hh_cnt > 0) and tot_pop < 5_000_000:
                     return {
                         "stdgCd": stdg_cd,
                         "ym": ym,
