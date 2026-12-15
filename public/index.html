@@ -16,9 +16,27 @@
       font-family: inherit;
       z-index: 1;
     }
+    .print-only { display: none; }
+    @page { size: A4 portrait; margin: 9mm; }
     @media print {
       header button, header form, #toast, .no-print { display: none !important; }
-      body { background: #ffffff !important; }
+      .print-only { display: block !important; }
+      body { background: #ffffff !important; font-size: 11px !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      main { padding: 8px 0 !important; }
+      .print-kpi-grid { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px !important; }
+      .print-kpi-grid > div { padding: 8px 10px !important; }
+      .print-stack { display: block !important; }
+      .print-stack > div { width: 100% !important; margin-bottom: 10px !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
+      #map { height: 210px !important; }
+      .print-hide-controls { display: none !important; }
+      .tab-panel { display: block !important; padding: 8px 0 !important; }
+      #tab-ftc { page-break-before: always; break-before: page; }
+      .print-expand { max-height: none !important; overflow: visible !important; }
+      .print-charts-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+      .print-chart-box { height: 150px !important; }
+      #competitorTableBody tr:nth-child(n+13) { display: none !important; }
+      #ftcTableBody tr:nth-child(n+16) { display: none !important; }
+      table th, table td { padding: 4px 6px !important; font-size: 10px !important; }
     }
   </style>
 </head>
@@ -100,7 +118,7 @@
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
     <!-- KPI Row -->
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 print-kpi-grid">
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
         <div class="text-xs font-medium text-slate-500">상권 경쟁 밀집도</div>
         <div class="mt-1.5 flex items-baseline gap-2">
@@ -139,7 +157,7 @@
     </section>
 
     <!-- Map + Analysis Grid -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start print-stack">
       <!-- Map Column -->
       <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -147,7 +165,7 @@
             <h2 class="text-sm font-bold text-slate-900">전국 상권 경쟁 지도</h2>
             <p class="text-xs text-slate-500">지도를 클릭하면 해당 좌표 기준으로 점포와 밀집도를 조회합니다.</p>
           </div>
-          <div class="flex items-center gap-3 text-xs text-slate-600">
+          <div class="flex items-center gap-3 text-xs text-slate-600 print-hide-controls">
             <label class="inline-flex items-center gap-1 cursor-pointer">
               <input id="toggleCompetitors" type="checkbox" checked class="rounded text-indigo-600 focus:ring-indigo-500" />
               <span>점포</span>
@@ -196,7 +214,8 @@
 
         <!-- Tab 1: Competitors -->
         <div id="tab-competitors" class="tab-panel p-4 sm:p-5 space-y-5">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <h3 class="print-only text-base font-bold text-slate-900 border-b border-slate-200 pb-2">1. 경쟁점 · 업종 분석</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 print-charts-grid">
             <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100">
               <h3 class="text-xs font-semibold text-slate-700 mb-2">세부 업종별 분포 (Top 5)</h3>
               <div class="relative h-48">
@@ -235,7 +254,7 @@
               </div>
             </div>
 
-            <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-80 overflow-y-auto">
+            <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-80 overflow-y-auto print-expand">
               <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50 text-slate-500 border-b border-slate-200 sticky top-0">
                   <tr>
@@ -249,11 +268,13 @@
                 <tbody id="competitorTableBody" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
+            <p class="print-only text-[10px] text-slate-400">※ 인쇄 요약은 거리순 상위 12개 점포가 표시됩니다. 전체 목록은 CSV 내보내기를 이용해 주세요.</p>
           </div>
         </div>
 
         <!-- Tab 2: FTC Franchise Regional Average Sales -->
         <div id="tab-ftc" class="tab-panel hidden p-4 sm:p-5 space-y-4">
+          <h3 class="print-only text-base font-bold text-slate-900 border-b border-slate-200 pb-2">2. 공정위 가맹 평균 매출액</h3>
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="text-sm font-bold text-slate-900">공정거래위원회 지역·업종별 가맹점 평균 매출액</h3>
@@ -281,7 +302,7 @@
             </select>
           </div>
 
-          <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-96 overflow-y-auto">
+          <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-96 overflow-y-auto print-expand">
             <table class="w-full text-left text-xs">
               <thead class="bg-slate-50 text-slate-500 border-b border-slate-200 sticky top-0">
                 <tr>
@@ -299,6 +320,7 @@
 
         <!-- Tab 3: BEP Simulator -->
         <div id="tab-bep" class="tab-panel hidden p-4 sm:p-5 space-y-5">
+          <h3 class="print-only text-base font-bold text-slate-900 border-b border-slate-200 pb-2">3. 손익분기(BEP) 분석</h3>
           <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <div class="text-xs font-semibold text-indigo-900">창업 손익분기(BEP) 판정</div>
@@ -498,7 +520,9 @@
     map.on('click', (e) => {
       state.centerLat = Number(e.latlng.lat.toFixed(6));
       state.centerLng = Number(e.latlng.lng.toFixed(6));
-      fetchAllLocationData();
+      window.addEventListener('beforeprint', () => { map.invalidateSize(); });
+    window.addEventListener('afterprint', () => { map.invalidateSize(); });
+    fetchAllLocationData();
     });
 
     let subCategoryChart = null;
