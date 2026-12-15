@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>상권레이더 Pro — 전국 무료 빅데이터 상권 경쟁분석</title>
+  <title>상권레이더 Pro</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -27,13 +27,11 @@
           <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">
             SR
           </div>
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <h1 class="text-base sm:text-lg font-bold text-slate-900">상권레이더 Pro</h1>
-              <span id="dataSourceBadge" class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-slate-100 text-slate-600">
-                연결 확인 중...
-              </span>
-            </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold text-slate-900">상권레이더 Pro</h1>
+            <span id="dataSourceBadge" class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-slate-100 text-slate-600">
+              연결 확인 중...
+            </span>
           </div>
         </div>
 
@@ -42,8 +40,8 @@
           <input
             id="placeQueryInput"
             type="text"
-            placeholder="전국 지역·역·동 검색 (예: 부산 서면역, 강남역, 제주시)"
-            class="flex-1 lg:w-72 px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            placeholder="전국 지역·역·동 검색 (예: 부산 서면, 강남역, 제주시)"
+            class="flex-1 lg:w-80 px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
           <button type="submit" class="px-3.5 py-2 text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition whitespace-nowrap">
             지역 이동
@@ -51,20 +49,27 @@
         </form>
       </div>
 
+      <!-- 업태(대분류) / 중분류 / 세부 업종(소분류) + 반경 -->
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2">
-          <select id="hubSelect" aria-label="빠른 지역 이동" class="px-3 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="seongsu">빠른 이동: 성수동 (성수역)</option>
-            <option value="hongdae">빠른 이동: 연남·서교동 (홍대입구역)</option>
-            <option value="euljiro">빠른 이동: 을지로3가 (도심오피스)</option>
-            <option value="jamsil">빠른 이동: 잠실·신천 (잠실역)</option>
+          <select id="lclsSelect" aria-label="업태 선택" class="px-3 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">전체 업태</option>
+            <option value="I2" selected>업태: 음식</option>
+            <option value="G2">업태: 소매</option>
+            <option value="S2">업태: 수리·개인서비스</option>
+            <option value="P1">업태: 교육</option>
+            <option value="Q1">업태: 보건의료</option>
+            <option value="R1">업태: 예술·스포츠·여가</option>
+            <option value="I1">업태: 숙박</option>
+            <option value="L1">업태: 부동산</option>
           </select>
 
-          <select id="industrySelect" aria-label="업종 선택" class="px-3 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="cafe">카페 · 비알코올 음료</option>
-            <option value="chicken">치킨 · 주점 · 호프</option>
-            <option value="korean">한식 일반음식점</option>
-            <option value="all">전체 업종 보기</option>
+          <select id="mclsSelect" aria-label="중분류 업종 선택" class="px-3 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 max-w-[190px]">
+            <option value="">중분류 전체</option>
+          </select>
+
+          <select id="sclsSelect" aria-label="세부 업종 선택" class="px-3 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 max-w-[200px]">
+            <option value="">세부 업종 전체</option>
           </select>
 
           <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5" role="group" aria-label="분석 반경">
@@ -106,12 +111,12 @@
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-        <div class="text-xs font-medium text-slate-500">업종 기준 월평균 매출</div>
+        <div class="text-xs font-medium text-slate-500">주변 집객시설</div>
         <div class="mt-1.5 flex items-baseline gap-2">
-          <span id="kpiRevenue" class="text-2xl sm:text-3xl font-extrabold text-slate-900">0</span>
-          <span class="text-xs text-slate-500">만 원</span>
+          <span id="kpiFacilities" class="text-2xl sm:text-3xl font-extrabold text-amber-600">0</span>
+          <span class="text-xs text-slate-500">곳</span>
         </div>
-        <p id="kpiRevDelta" class="mt-1 text-[11px] text-slate-500">BEP 계산기 기준값</p>
+        <p class="mt-1 text-[11px] text-slate-500">지하철역·학교·병원·대형시설</p>
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
@@ -131,21 +136,28 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-bold text-slate-900">전국 상권 경쟁 지도</h2>
-            <p class="text-xs text-slate-500">전국 어디든 지도를 클릭하면 실제 점포를 조회합니다.</p>
+            <p class="text-xs text-slate-500">지도를 클릭하면 해당 좌표 기준으로 점포를 조회합니다.</p>
           </div>
-          <label class="inline-flex items-center gap-1 text-xs text-slate-600 cursor-pointer">
-            <input id="toggleCompetitors" type="checkbox" checked class="rounded text-indigo-600 focus:ring-indigo-500" />
-            <span>점포 표시</span>
-          </label>
+          <div class="flex items-center gap-3 text-xs text-slate-600">
+            <label class="inline-flex items-center gap-1 cursor-pointer">
+              <input id="toggleCompetitors" type="checkbox" checked class="rounded text-indigo-600 focus:ring-indigo-500" />
+              <span>점포</span>
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer">
+              <input id="toggleFacilities" type="checkbox" checked class="rounded text-amber-500 focus:ring-amber-500" />
+              <span>집객시설</span>
+            </label>
+          </div>
         </div>
 
-        <div id="map" class="w-full h-[420px] rounded-xl border border-slate-200 overflow-hidden bg-slate-100"></div>
+        <div id="map" class="w-full h-[460px] rounded-xl border border-slate-200 overflow-hidden bg-slate-100"></div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 pt-1">
-          <div class="flex items-center gap-3">
+          <div class="flex items-center gap-2.5 flex-wrap">
             <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600 inline-block"></span> 프랜차이즈</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> 일반/개인 매장</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> 분석 중심</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> 일반 매장</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> 역·집객시설</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> 중심</span>
           </div>
           <span id="centerCoordsText">중심: 37.5444, 127.0561</span>
         </div>
@@ -155,7 +167,7 @@
       <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="border-b border-slate-200 px-4 pt-3 flex items-center gap-1 overflow-x-auto">
           <button type="button" data-tab="competitors" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap">
-            실제 경쟁점 목록
+            경쟁점 · 업종 분석
           </button>
           <button type="button" data-tab="bep" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
             손익분기(BEP) 계산기
@@ -166,14 +178,26 @@
         <div id="tab-competitors" class="tab-panel p-4 sm:p-5 space-y-5">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100">
+              <h3 class="text-xs font-semibold text-slate-700 mb-2">세부 업종별 분포 (Top 5)</h3>
+              <div class="relative h-48">
+                <canvas id="subCategoryChart"></canvas>
+              </div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100">
+              <h3 class="text-xs font-semibold text-slate-700 mb-2">프랜차이즈 브랜드별 분포 (Top 5)</h3>
+              <div class="relative h-48">
+                <canvas id="brandTopChart"></canvas>
+              </div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100">
               <h3 class="text-xs font-semibold text-slate-700 mb-2">거리별 점포 분포</h3>
-              <div class="relative h-52">
+              <div class="relative h-44">
                 <canvas id="distanceBandChart"></canvas>
               </div>
             </div>
             <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100">
               <h3 class="text-xs font-semibold text-slate-700 mb-2">프랜차이즈 vs 일반 점포</h3>
-              <div class="relative h-52">
+              <div class="relative h-44">
                 <canvas id="brandMixChart"></canvas>
               </div>
             </div>
@@ -191,7 +215,7 @@
               </div>
             </div>
 
-            <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-96 overflow-y-auto">
+            <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-80 overflow-y-auto">
               <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50 text-slate-500 border-b border-slate-200 sticky top-0">
                   <tr>
@@ -284,7 +308,7 @@
               <div id="bepDailyCustomers" class="text-lg font-extrabold text-indigo-600 mt-1">0명/일</div>
             </div>
             <div class="p-3.5 rounded-xl border border-slate-200 bg-white">
-              <div class="text-[11px] text-slate-500">업종 기준 매출 시 월 순이익</div>
+              <div class="text-[11px] text-slate-500">업태 기준 매출 시 월 순이익</div>
               <div id="bepEstProfit" class="text-lg font-extrabold text-emerald-600 mt-1">+0만 원</div>
             </div>
           </div>
@@ -294,54 +318,114 @@
   </main>
 
   <script>
-    const HUBS = {
-      seongsu: { name: '성수동 (성수역)', lat: 37.544440, lng: 127.056110 },
-      hongdae: { name: '연남·서교동 (홍대입구역)', lat: 37.556670, lng: 126.923610 },
-      euljiro: { name: '을지로3가 (도심오피스)', lat: 37.566295, lng: 126.991910 },
-      jamsil: { name: '잠실·신천 (잠실역)', lat: 37.513310, lng: 127.100100 }
+    const LCLS_BENCHMARKS = {
+      '': { baseRev: 3500, ticket: 15000, cogs: 33 },
+      I2: { baseRev: 3800, ticket: 14000, cogs: 35 },
+      G2: { baseRev: 4200, ticket: 22000, cogs: 55 },
+      S2: { baseRev: 2600, ticket: 25000, cogs: 18 },
+      P1: { baseRev: 3200, ticket: 15000, cogs: 15 },
+      Q1: { baseRev: 5500, ticket: 30000, cogs: 25 },
+      R1: { baseRev: 2900, ticket: 18000, cogs: 20 },
+      I1: { baseRev: 4800, ticket: 45000, cogs: 22 },
+      L1: { baseRev: 3000, ticket: 50000, cogs: 10 }
     };
 
-    // 소상공인시장진흥공단 상권정보 중분류 코드 매핑
-    const INDUSTRIES = {
-      cafe: { label: '카페 · 비알코올 음료', mclsCd: 'I212', baseRev: 3400, ticket: 9500, cogs: 28 },
-      chicken: { label: '치킨 · 주점 · 호프', mclsCd: 'I211', baseRev: 4100, ticket: 24000, cogs: 38 },
-      korean: { label: '한식 일반음식점', mclsCd: 'I201', baseRev: 4600, ticket: 13000, cogs: 36 },
-      all: { label: '전체 업종', mclsCd: '', baseRev: 3800, ticket: 15000, cogs: 33 }
-    };
+    const BRAND_PATTERNS = [
+      { label: '스타벅스', keys: ['스타벅스'] },
+      { label: '메가MGC', keys: ['메가엠지씨', '메가MGC'] },
+      { label: '컴포즈커피', keys: ['컴포즈'] },
+      { label: '빽다방', keys: ['빽다방'] },
+      { label: '이디야', keys: ['이디야'] },
+      { label: '투썸플레이스', keys: ['투썸'] },
+      { label: '할리스', keys: ['할리스'] },
+      { label: '공차', keys: ['공차'] },
+      { label: '교촌치킨', keys: ['교촌'] },
+      { label: 'BHC', keys: ['BHC', 'bhc'] },
+      { label: 'BBQ', keys: ['BBQ', 'bbq'] },
+      { label: '푸라닭', keys: ['푸라닭'] },
+      { label: '노랑통닭', keys: ['노랑통닭'] },
+      { label: '본죽', keys: ['본죽'] },
+      { label: '파리바게뜨', keys: ['파리바게뜨'] },
+      { label: '뚜레쥬르', keys: ['뚜레쥬르'] },
+      { label: 'GS25', keys: ['GS25'] },
+      { label: 'CU', keys: ['CU'] },
+      { label: '세븐일레븐', keys: ['세븐일레븐'] },
+      { label: '이마트24', keys: ['이마트24'] },
+      { label: '올리브영', keys: ['올리브영'] },
+      { label: '다이소', keys: ['다이소'] }
+    ];
 
     const state = {
-      industryKey: 'cafe',
+      lclsCd: 'I2',
+      mclsCd: '',
+      sclsCd: '',
       radius: 500,
-      centerLat: HUBS.seongsu.lat,
-      centerLng: HUBS.seongsu.lng,
+      centerLat: 37.544440,
+      centerLng: 127.056110,
       showCompetitors: true,
+      showFacilities: true,
       searchQuery: '',
       sortBy: 'distance',
       activeTab: 'competitors',
       stores: [],
+      facilities: [],
       totalCount: 0
     };
 
+    // OpenStreetMap tiles (maxZoom 19 -> 고배율 확대 시에도 타일 오류 없음)
     const map = L.map('map').setView([state.centerLat, state.centerLng], 15);
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-      attribution: 'Tiles &copy; Esri',
-      maxZoom: 18
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19
     }).addTo(map);
 
     let radiusCircle = null;
     let centerMarker = null;
     const storeLayer = L.layerGroup().addTo(map);
+    const facilityLayer = L.layerGroup().addTo(map);
 
     map.on('click', (e) => {
       state.centerLat = Number(e.latlng.lat.toFixed(6));
       state.centerLng = Number(e.latlng.lng.toFixed(6));
-      fetchCompetitors();
+      fetchAllLocationData();
     });
 
+    let subCategoryChart = null;
+    let brandTopChart = null;
     let distanceBandChart = null;
     let brandMixChart = null;
 
     function initCharts() {
+      subCategoryChart = new Chart(document.getElementById('subCategoryChart'), {
+        type: 'bar',
+        data: {
+          labels: [],
+          datasets: [{ label: '점포 수', data: [], backgroundColor: '#0ea5e9', borderRadius: 6 }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } }
+        }
+      });
+
+      brandTopChart = new Chart(document.getElementById('brandTopChart'), {
+        type: 'bar',
+        data: {
+          labels: [],
+          datasets: [{ label: '매장 수', data: [], backgroundColor: '#6366f1', borderRadius: 6 }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } }
+        }
+      });
+
       distanceBandChart = new Chart(document.getElementById('distanceBandChart'), {
         type: 'bar',
         data: {
@@ -370,8 +454,105 @@
       });
     }
 
+    async function loadMiddleUpjong(lclsCd, preselectMcls) {
+      const mclsSelect = document.getElementById('mclsSelect');
+      const sclsSelect = document.getElementById('sclsSelect');
+      mclsSelect.innerHTML = '<option value="">중분류 전체</option>';
+      sclsSelect.innerHTML = '<option value="">세부 업종 전체</option>';
+      state.mclsCd = '';
+      state.sclsCd = '';
+
+      if (!lclsCd) return;
+      try {
+        const res = await fetch(`/api/upjong?action=middle&inds_lcls_cd=${encodeURIComponent(lclsCd)}`);
+        if (!res.ok) return;
+        const list = await res.json();
+        list.forEach((item) => {
+          const opt = document.createElement('option');
+          opt.value = item.code;
+          opt.textContent = item.name;
+          mclsSelect.appendChild(opt);
+        });
+        if (preselectMcls && list.some((i) => i.code === preselectMcls)) {
+          mclsSelect.value = preselectMcls;
+          state.mclsCd = preselectMcls;
+          await loadSmallUpjong(lclsCd, preselectMcls);
+        }
+      } catch {
+        // ignore dropdown error
+      }
+    }
+
+    async function loadSmallUpjong(lclsCd, mclsCd) {
+      const sclsSelect = document.getElementById('sclsSelect');
+      sclsSelect.innerHTML = '<option value="">세부 업종 전체</option>';
+      state.sclsCd = '';
+
+      if (!lclsCd || !mclsCd) return;
+      try {
+        const res = await fetch(`/api/upjong?action=small&inds_lcls_cd=${encodeURIComponent(lclsCd)}&inds_mcls_cd=${encodeURIComponent(mclsCd)}`);
+        if (!res.ok) return;
+        const list = await res.json();
+        list.forEach((item) => {
+          const opt = document.createElement('option');
+          opt.value = item.code;
+          opt.textContent = item.name;
+          sclsSelect.appendChild(opt);
+        });
+      } catch {
+        // ignore dropdown error
+      }
+    }
+
+    async function fetchFacilities() {
+      const r = state.radius;
+      const lat = state.centerLat;
+      const lng = state.centerLng;
+      const query = `[out:json][timeout:8];(node["railway"="station"](around:${r},${lat},${lng});node["station"="subway"](around:${r},${lat},${lng});node["amenity"~"^(school|university|hospital)$"](around:${r},${lat},${lng});node["shop"~"^(mall|department_store)$"](around:${r},${lat},${lng}););out body 30;`;
+      try {
+        const res = await fetch('https://overpass-api.de/api/interpreter', {
+          method: 'POST',
+          body: 'data=' + encodeURIComponent(query)
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        state.facilities = (data.elements || [])
+          .filter((el) => el.lat && el.lon && el.tags && el.tags.name)
+          .map((el) => {
+            let kind = '집객시설';
+            if (el.tags.railway === 'station' || el.tags.station === 'subway') kind = '지하철역';
+            else if (el.tags.amenity === 'school' || el.tags.amenity === 'university') kind = '학교';
+            else if (el.tags.amenity === 'hospital') kind = '병원';
+            else if (el.tags.shop) kind = '대형쇼핑';
+            return { name: el.tags.name, kind, lat: el.lat, lng: el.lon };
+          });
+      } catch {
+        state.facilities = [];
+      }
+      renderFacilities();
+    }
+
+    function renderFacilities() {
+      facilityLayer.clearLayers();
+      document.getElementById('kpiFacilities').textContent = state.facilities.length.toLocaleString();
+      if (!state.showFacilities) return;
+      state.facilities.forEach((f) => {
+        L.circleMarker([f.lat, f.lng], {
+          radius: 6,
+          color: '#ffffff',
+          weight: 2,
+          fillColor: '#f59e0b',
+          fillOpacity: 0.95
+        }).bindPopup(`<div class="text-xs"><strong>[${f.kind}] ${f.name}</strong></div>`).addTo(facilityLayer);
+      });
+    }
+
+    async function fetchAllLocationData() {
+      fetchFacilities();
+      await fetchCompetitors();
+    }
+
     async function fetchCompetitors() {
-      const ind = INDUSTRIES[state.industryKey];
       const badge = document.getElementById('dataSourceBadge');
       badge.textContent = '공공데이터 조회 중...';
       badge.className = 'px-2 py-0.5 text-[11px] font-medium rounded-full bg-amber-100 text-amber-800';
@@ -383,14 +564,15 @@
         lng: state.centerLng,
         radius: state.radius
       });
-      if (ind.mclsCd) params.set('inds_mcls_cd', ind.mclsCd);
+      if (state.lclsCd) params.set('inds_lcls_cd', state.lclsCd);
+      if (state.mclsCd) params.set('inds_mcls_cd', state.mclsCd);
+      if (state.sclsCd) params.set('inds_scls_cd', state.sclsCd);
 
       try {
         const res = await fetch(`/api/competitors?${params.toString()}`);
         const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.detail || 'API 조회 오류');
-        }
+        if (!res.ok) throw new Error(data.detail || 'API 조회 오류');
+
         state.stores = (data.stores || []).sort((a, b) => a.distance - b.distance);
         state.totalCount = data.totalCount ?? state.stores.length;
 
@@ -431,7 +613,6 @@
     }
 
     function renderAll() {
-      const ind = INDUSTRIES[state.industryKey];
       storeLayer.clearLayers();
 
       if (state.showCompetitors) {
@@ -465,9 +646,34 @@
       document.getElementById('kpiGradeLabel').textContent = gradeLabel;
       document.getElementById('kpiCount').textContent = count.toLocaleString();
       document.getElementById('kpiFranchise').textContent = `프랜차이즈 비율 ${franchisePct}% (표본 ${shownCount}개 기준)`;
-      document.getElementById('kpiRevenue').textContent = ind.baseRev.toLocaleString();
       document.getElementById('kpiShare').textContent = `${sharePct}%`;
 
+      // 1) 세부 업종별 Top 5
+      const subCounts = {};
+      state.stores.forEach((s) => {
+        const key = s.category || '기타';
+        subCounts[key] = (subCounts[key] || 0) + 1;
+      });
+      const topSub = Object.entries(subCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      subCategoryChart.data.labels = topSub.length ? topSub.map((e) => e[0]) : ['데이터 없음'];
+      subCategoryChart.data.datasets[0].data = topSub.length ? topSub.map((e) => e[1]) : [0];
+      subCategoryChart.update();
+
+      // 2) 프랜차이즈 브랜드별 Top 5
+      const brandCounts = {};
+      state.stores.forEach((s) => {
+        const nm = s.name || '';
+        const matched = BRAND_PATTERNS.find((b) => b.keys.some((k) => nm.includes(k)));
+        if (matched) {
+          brandCounts[matched.label] = (brandCounts[matched.label] || 0) + 1;
+        }
+      });
+      const topBrands = Object.entries(brandCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      brandTopChart.data.labels = topBrands.length ? topBrands.map((e) => e[0]) : ['주요 프랜차이즈 없음'];
+      brandTopChart.data.datasets[0].data = topBrands.length ? topBrands.map((e) => e[1]) : [0];
+      brandTopChart.update();
+
+      // 3) 거리별 분포
       const bands = [0, 0, 0, 0];
       state.stores.forEach((s) => {
         if (s.distance <= 100) bands[0]++;
@@ -478,6 +684,7 @@
       distanceBandChart.data.datasets[0].data = bands;
       distanceBandChart.update();
 
+      // 4) 프랜차이즈 vs 일반
       brandMixChart.data.datasets[0].data = [franchiseCount, Math.max(0, shownCount - franchiseCount)];
       brandMixChart.update();
 
@@ -488,14 +695,14 @@
     function renderCompetitorTable() {
       const q = state.searchQuery.trim().toLowerCase();
       let list = state.stores.filter((s) =>
-        (s.name || '').toLowerCase().includes(q) || (s.address || '').toLowerCase().includes(q)
+        (s.name || '').toLowerCase().includes(q) || (s.address || '').toLowerCase().includes(q) || (s.category || '').toLowerCase().includes(q)
       );
       if (state.sortBy === 'distance') list.sort((a, b) => a.distance - b.distance);
       else if (state.sortBy === 'name') list.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ko'));
 
       const tbody = document.getElementById('competitorTableBody');
       if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">표시할 점포가 없습니다. 지도를 클릭하거나 반경을 넓혀 보세요.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">표시할 점포가 없습니다. 지도를 클릭하거나 업종·반경을 조정해 보세요.</td></tr>`;
         return;
       }
 
@@ -515,7 +722,8 @@
     }
 
     function updateBepCalculator() {
-      const avgRev = INDUSTRIES[state.industryKey].baseRev;
+      const bench = LCLS_BENCHMARKS[state.lclsCd] || LCLS_BENCHMARKS[''];
+      const avgRev = bench.baseRev;
       const rent = Number(document.getElementById('inputRent').value);
       const labor = Number(document.getElementById('inputLabor').value);
       const other = Number(document.getElementById('inputOther').value);
@@ -548,11 +756,11 @@
       if (estProfit >= 300) {
         badge.textContent = '진입 유망';
         badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
-        verdictText.textContent = `업종 기준 매출(${avgRev.toLocaleString()}만 원)이 손익분기 매출(${bepRev.toLocaleString()}만 원)보다 높아 여유가 있습니다.`;
+        verdictText.textContent = `업태 기준 매출(${avgRev.toLocaleString()}만 원)이 손익분기 매출(${bepRev.toLocaleString()}만 원)보다 높아 여유가 있습니다.`;
       } else if (estProfit >= 0) {
         badge.textContent = '신중 검토';
         badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
-        verdictText.textContent = `업종 기준 매출(${avgRev.toLocaleString()}만 원)이 손익분기점에 근접해 고정비 절감이 필요합니다.`;
+        verdictText.textContent = `업태 기준 매출(${avgRev.toLocaleString()}만 원)이 손익분기점에 근접해 고정비 절감이 필요합니다.`;
       } else {
         badge.textContent = '적자 주의';
         badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800';
@@ -568,7 +776,7 @@
       window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
     }
 
-    // 전국 지역명/역명 검색 (OpenStreetMap Nominatim 무료 지오코딩)
+    // 전국 지역명/역명 검색
     document.getElementById('placeSearchForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const q = document.getElementById('placeQueryInput').value.trim();
@@ -584,25 +792,32 @@
         state.centerLat = Number(parseFloat(list[0].lat).toFixed(6));
         state.centerLng = Number(parseFloat(list[0].lon).toFixed(6));
         map.setView([state.centerLat, state.centerLng], state.radius >= 1000 ? 14 : 15);
-        fetchCompetitors();
+        fetchAllLocationData();
       } catch {
         showToast('위치 검색 중 오류가 발생했습니다.');
       }
     });
 
-    document.getElementById('hubSelect').addEventListener('change', (e) => {
-      const hub = HUBS[e.target.value];
-      state.centerLat = hub.lat;
-      state.centerLng = hub.lng;
-      map.setView([hub.lat, hub.lng], state.radius >= 1000 ? 14 : 15);
+    // 업태(대분류) 변경
+    document.getElementById('lclsSelect').addEventListener('change', async (e) => {
+      state.lclsCd = e.target.value;
+      const bench = LCLS_BENCHMARKS[state.lclsCd] || LCLS_BENCHMARKS[''];
+      document.getElementById('inputCogs').value = bench.cogs;
+      document.getElementById('inputTicket').value = bench.ticket;
+      await loadMiddleUpjong(state.lclsCd);
       fetchCompetitors();
     });
 
-    document.getElementById('industrySelect').addEventListener('change', (e) => {
-      state.industryKey = e.target.value;
-      const ind = INDUSTRIES[state.industryKey];
-      document.getElementById('inputCogs').value = ind.cogs;
-      document.getElementById('inputTicket').value = ind.ticket;
+    // 중분류 변경
+    document.getElementById('mclsSelect').addEventListener('change', async (e) => {
+      state.mclsCd = e.target.value;
+      await loadSmallUpjong(state.lclsCd, state.mclsCd);
+      fetchCompetitors();
+    });
+
+    // 세부 업종(소분류) 변경
+    document.getElementById('sclsSelect').addEventListener('change', (e) => {
+      state.sclsCd = e.target.value;
       fetchCompetitors();
     });
 
@@ -614,13 +829,18 @@
         });
         btn.className = 'radius-btn px-2.5 py-1 text-xs font-medium rounded-md transition bg-indigo-600 text-white shadow-sm';
         map.setView([state.centerLat, state.centerLng], state.radius >= 1000 ? 14 : 15);
-        fetchCompetitors();
+        fetchAllLocationData();
       });
     });
 
     document.getElementById('toggleCompetitors').addEventListener('change', (e) => {
       state.showCompetitors = e.target.checked;
       renderAll();
+    });
+
+    document.getElementById('toggleFacilities').addEventListener('change', (e) => {
+      state.showFacilities = e.target.checked;
+      renderFacilities();
     });
 
     document.getElementById('storeSearchInput').addEventListener('input', (e) => {
@@ -658,7 +878,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `전국상권경쟁분석_${state.industryKey}_${state.radius}m.csv`;
+      a.download = `전국상권경쟁분석_${state.lclsCd || 'all'}_${state.radius}m.csv`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -667,7 +887,10 @@
     });
 
     initCharts();
-    fetchCompetitors();
+    (async () => {
+      await loadMiddleUpjong('I2', 'I212');
+      await fetchAllLocationData();
+    })();
   </script>
 </body>
 </html>
