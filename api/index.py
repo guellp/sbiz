@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 import math
 import os
@@ -163,7 +164,7 @@ async def fetch_ftc_sales(lcls_cd: str | None, region: str | None):
 
     last_msg = None
     async with httpx.AsyncClient(timeout=15.0) as client:
-        for yr in ("2025", "2024", "2023", "2022"):
+        for yr in ("2024", "2023", "2022", "2021", "2020"):
             res = await client.get(
                 f"{FTC_BASE_URL}/{endpoint}",
                 params={
@@ -175,10 +176,14 @@ async def fetch_ftc_sales(lcls_cd: str | None, region: str | None):
                 },
             )
             if res.status_code != 200:
+                last_msg = f"HTTP {res.status_code}"
                 continue
             try:
                 data = res.json()
             except Exception:
+                m = re.search(r"<returnAuthMsg>([^<]+)</returnAuthMsg>|<errMsg>([^<]+)</errMsg>", res.text)
+                if m:
+                    last_msg = m.group(1) or m.group(2)
                 continue
             if isinstance(data, dict) and data.get("resultMsg"):
                 last_msg = f"{data.get('resultCode', '')} {data.get('resultMsg', '')}".strip()
@@ -191,9 +196,24 @@ async def fetch_ftc_sales(lcls_cd: str | None, region: str | None):
                     row_obj = {
                         "yr": yr,
                         "area": area_nm,
-                        "industry": it.get("indutyMlsfcNm") or it.get("indutyLclasNm") or "-",
-                        "avgSales": it.get("avrgSlsAmt"),
-                        "areaUnitAvgSales": it.get("arUnitAvrgSlsAmt"),
+                        "industry": it.get("indutyMlsfcNm") or it.get("indutyLclasNm") or it.get("indutyNm") or "-",
+                        "avgSales": (
+                            it.get("avrgSlsAmt")
+                            or it.get("slsAvrgAmt")
+                            or it.get("avrgSlsAm")
+                            or it.get("avrgSls")
+                            or it.get("slsAmt")
+                            or next(
+                                (
+                                    v for k, v in it.items()
+                                    if k not in ("arUnitAvrgSlsAmt", "arUnitAvrgSls")
+                                    and ("sls" in k.lower() or "amt" in k.lower())
+                                    and str(v).replace(".", "", 1).isdigit()
+                                ),
+                                None,
+                            )
+                        ),
+                        "areaUnitAvgSales": it.get("arUnitAvrgSlsAmt") or it.get("arUnitAvrgSls"),
                     }
                     all_rows.append(row_obj)
                     if not region or region == "전국" or region in area_nm:
