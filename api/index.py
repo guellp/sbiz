@@ -34,8 +34,11 @@ def haversine_m(lat1: float, lng1: float, lat2: float, lng2: float) -> int:
 def extract_items(payload: dict) -> list:
     if not isinstance(payload, dict):
         return []
-    body = payload.get("body") or payload.get("response", {}).get("body") or {}
-    items = body.get("items", [])
+    if "items" in payload:
+        items = payload.get("items", [])
+    else:
+        body = payload.get("body") or payload.get("response", {}).get("body") or {}
+        items = body.get("items", [])
     if isinstance(items, dict):
         items = items.get("item", [])
     if isinstance(items, dict):
@@ -158,8 +161,9 @@ async def fetch_ftc_sales(lcls_cd: str | None, region: str | None):
     elif lcls_cd in ("S2", "P1", "Q1", "R1", "I1", "L1"):
         endpoint = "getAreaIndutyAvrSrvcStats"
 
+    last_msg = None
     async with httpx.AsyncClient(timeout=15.0) as client:
-        for yr in ("2024", "2023", "2022"):
+        for yr in ("2025", "2024", "2023", "2022"):
             res = await client.get(
                 f"{FTC_BASE_URL}/{endpoint}",
                 params={
@@ -176,23 +180,28 @@ async def fetch_ftc_sales(lcls_cd: str | None, region: str | None):
                 data = res.json()
             except Exception:
                 continue
+            if isinstance(data, dict) and data.get("resultMsg"):
+                last_msg = f"{data.get('resultCode', '')} {data.get('resultMsg', '')}".strip()
             items = extract_items(data)
             if items:
                 rows = []
+                all_rows = []
                 for it in items:
-                    area_nm = it.get("areaNm", "")
-                    if region and region != "전국" and region not in area_nm:
-                        continue
-                    rows.append({
+                    area_nm = it.get("areaNm") or it.get("ctpvNm") or ""
+                    row_obj = {
                         "yr": yr,
                         "area": area_nm,
                         "industry": it.get("indutyMlsfcNm") or it.get("indutyLclasNm") or "-",
                         "avgSales": it.get("avrgSlsAmt"),
                         "areaUnitAvgSales": it.get("arUnitAvrgSlsAmt"),
-                    })
-                return {"yr": yr, "endpoint": endpoint, "items": rows[:50]}
+                    }
+                    all_rows.append(row_obj)
+                    if not region or region == "전국" or region in area_nm:
+                        rows.append(row_obj)
+                final_rows = rows if rows else all_rows
+                return {"yr": yr, "endpoint": endpoint, "items": final_rows[:50]}
 
-    return {"yr": None, "endpoint": endpoint, "items": [], "message": "공정거래위원회 API 활용신청 여부 또는 연도 데이터를 확인해 주세요."}
+    return {"yr": None, "endpoint": endpoint, "items": [], "message": last_msg or "공정거래위원회 API 활용신청 여부 또는 연도 데이터를 확인해 주세요."}
 
 async def fetch_population(stdg_cd: str | None, lat: float | None, lng: float | None):
     if not SERVICE_KEY:
