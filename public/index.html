@@ -654,8 +654,7 @@
         state.ftcMonthlyRev = monthlyManwon > 0 ? monthlyManwon : null;
         ftcKpi.textContent = monthlyManwon > 0 ? monthlyManwon.toLocaleString() : '-';
         ftcMeta.textContent = `${data.yr}년 ${firstValid.area} · ${firstValid.industry}${isEstimatedFromUnit ? ' (15평 환산)' : ''}`;
-        const sampleKeys = data.sampleItem ? ` [필드: ${Object.keys(data.sampleItem).join(', ')}]` : '';
-        ftcStatus.textContent = `${data.yr}년 공정위 공식 가맹점 매출 통계 (${items.length}개 업종)${isEstimatedFromUnit ? ' · 3.3㎡당 매출 기준 15평 환산 적용' + sampleKeys : ''}`;
+        ftcStatus.textContent = `${data.yr}년 공정위 공식 가맹점 매출 통계 (${items.length}개 업종)${isEstimatedFromUnit ? ' · 3.3㎡당 매출 기준 15평 환산 적용' : ''}`;
 
         ftcBody.innerHTML = items.map((row) => {
           const unitMan = parseAmtMan(row.areaUnitAvgSales);
@@ -734,13 +733,11 @@
       document.getElementById('facilityNamesText').textContent = '반경 내 지하철역·학교·병원·쇼핑시설을 불러오는 중입니다.';
 
       const facQuery = `[out:json][timeout:12];(nwr["railway"="station"](around:${r},${lat},${lng});nwr["station"="subway"](around:${r},${lat},${lng});nwr["amenity"~"^(school|university|hospital)$"](around:${r},${lat},${lng});nwr["shop"~"^(mall|department_store|supermarket)$"](around:${r},${lat},${lng}););out center 100;`;
-      const resQuery = `[out:json][timeout:10];way["building"~"^(apartments|residential)$"](around:${r},${lat},${lng});out count;`;
+      const resQuery = `[out:json][timeout:10];way["building"~"^(apartments|residential|house|detached)$"](around:${r},${lat},${lng});out count;`;
 
       try {
-        const [facData, resData] = await Promise.all([
-          queryOverpass(facQuery),
-          queryOverpass(resQuery)
-        ]);
+        const facData = await queryOverpass(facQuery);
+        const resData = await queryOverpass(resQuery);
 
         const elements = facData?.elements || [];
         const facilities = [];
@@ -762,7 +759,7 @@
           facilities.push({ name: tags.name, kind, lat: fLat, lng: fLng });
         });
 
-        let residentialCount = 0;
+        let residentialCount = null;
         const countTags = resData?.elements?.[0]?.tags;
         if (countTags) {
           residentialCount = Number(countTags.ways || countTags.total || 0);
@@ -771,17 +768,21 @@
         state.facilities = facilities;
         renderFacilities();
 
-        // 주거 밀도 등급 계산 (반경 면적 대비)
-        const areaKm2 = Math.PI * (r / 1000) * (r / 1000);
-        const perKm2 = Math.round(residentialCount / Math.max(0.1, areaKm2));
-        let dGrade = '보통';
-        if (perKm2 >= 120) dGrade = '초고밀';
-        else if (perKm2 >= 60) dGrade = '고밀';
-        else if (perKm2 >= 20) dGrade = '중밀';
-        else dGrade = '저밀';
+        // 주거 밀도 등급 계산 (반경 면적 대비, 조회 실패 시 추정치 방지)
+        let dGrade = null;
+        if (residentialCount !== null) {
+          const areaKm2 = Math.PI * (r / 1000) * (r / 1000);
+          const perKm2 = Math.round(residentialCount / Math.max(0.1, areaKm2));
+          if (perKm2 >= 120) dGrade = '초고밀';
+          else if (perKm2 >= 60) dGrade = '고밀';
+          else if (perKm2 >= 20) dGrade = '중밀';
+          else dGrade = '저밀';
+        } else if (facilities.length > 0) {
+          dGrade = '역세·집객';
+        }
 
         state.densityGrade = dGrade;
-        state.residentialCount = residentialCount;
+        state.residentialCount = residentialCount ?? 0;
         state.facilitiesCount = facilities.length;
         renderPopulationAndDensityCard();
       } catch {
