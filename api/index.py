@@ -1,3 +1,4 @@
+import xml.etree.ElementTree as ET
 import re
 from datetime import datetime
 import math
@@ -37,6 +38,10 @@ def extract_items(payload: dict) -> list:
         return []
     if "items" in payload:
         items = payload.get("items", [])
+    elif isinstance(payload.get("Response"), dict) and "items" in payload["Response"]:
+        items = payload["Response"].get("items", [])
+    elif isinstance(payload.get("response"), dict) and "items" in payload["response"]:
+        items = payload["response"].get("items", [])
     else:
         body = payload.get("body") or payload.get("response", {}).get("body") or {}
         items = body.get("items", [])
@@ -45,6 +50,18 @@ def extract_items(payload: dict) -> list:
     if isinstance(items, dict):
         return [items]
     return items or []
+
+def extract_xml_items(xml_text: str) -> list[dict]:
+    try:
+        root = ET.fromstring(xml_text)
+        rows = []
+        for elem in root.findall(".//item"):
+            row = {child.tag: (child.text or "").strip() for child in elem}
+            if row:
+                rows.append(row)
+        return rows
+    except Exception:
+        return []
 
 def recent_year_months(count: int = 4) -> list[str]:
     now = datetime.now()
@@ -262,6 +279,7 @@ async def fetch_population(stdg_cd: str | None, lat: float | None, lng: float | 
                     "srchFrYm": ym,
                     "srchToYm": ym,
                     "type": "json",
+                    "resultType": "json",
                     "pageNo": 1,
                     "numOfRows": 200,
                     **extra,
@@ -270,11 +288,12 @@ async def fetch_population(stdg_cd: str | None, lat: float | None, lng: float | 
                     res = await client.get(f"{POP_BASE_URL}/selectStdgPpltnHhStus", params=params)
                     if res.status_code != 200:
                         continue
-                    data = res.json()
+                    try:
+                        items = extract_items(res.json())
+                    except Exception:
+                        items = extract_xml_items(res.text)
                 except Exception:
                     continue
-
-                items = extract_items(data)
                 if not items:
                     continue
 
