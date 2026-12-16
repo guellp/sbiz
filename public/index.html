@@ -621,15 +621,19 @@
         fetch(`/api/upjong?action=middle&inds_lcls_cd=${encodeURIComponent(lclsCd)}`)
           .then((r) => (r.ok ? r.json() : []))
           .then((apiList) => {
-            if (!Array.isArray(apiList)) return;
+            if (!Array.isArray(apiList) || apiList.length === 0 || state.lclsCd !== lclsCd) return;
+            const prevVal = mclsSelect.value || preselectMcls || '';
+            mclsSelect.innerHTML = '<option value="">중분류 전체</option>';
             apiList.forEach((item) => {
-              if (!Array.from(mclsSelect.options).some((o) => o.value === item.code)) {
-                const opt = document.createElement('option');
-                opt.value = item.code;
-                opt.textContent = item.name;
-                mclsSelect.appendChild(opt);
-              }
+              const opt = document.createElement('option');
+              opt.value = item.code;
+              opt.textContent = item.name;
+              mclsSelect.appendChild(opt);
             });
+            if (prevVal && apiList.some((i) => i.code === prevVal)) {
+              mclsSelect.value = prevVal;
+              state.mclsCd = prevVal;
+            }
           })
           .catch(() => {});
       }
@@ -655,15 +659,19 @@
         fetch(`/api/upjong?action=small&inds_lcls_cd=${encodeURIComponent(lclsCd)}&inds_mcls_cd=${encodeURIComponent(mclsCd)}`)
           .then((r) => (r.ok ? r.json() : []))
           .then((apiList) => {
-            if (!Array.isArray(apiList)) return;
+            if (!Array.isArray(apiList) || apiList.length === 0 || state.lclsCd !== lclsCd || state.mclsCd !== mclsCd) return;
+            const prevVal = sclsSelect.value || '';
+            sclsSelect.innerHTML = '<option value="">세부 업종 전체</option>';
             apiList.forEach((item) => {
-              if (!Array.from(sclsSelect.options).some((o) => o.value === item.code)) {
-                const opt = document.createElement('option');
-                opt.value = item.code;
-                opt.textContent = item.name;
-                sclsSelect.appendChild(opt);
-              }
+              const opt = document.createElement('option');
+              opt.value = item.code;
+              opt.textContent = item.name;
+              sclsSelect.appendChild(opt);
             });
+            if (prevVal && apiList.some((i) => i.code === prevVal)) {
+              sclsSelect.value = prevVal;
+              state.sclsCd = prevVal;
+            }
           })
           .catch(() => {});
       }
