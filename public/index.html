@@ -40,33 +40,33 @@
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased">
+<body class="bg-[#f4f7fb] text-slate-800 antialiased">
   <!-- Top Navigation & Filter Bar -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col gap-3">
+  <header class="bg-white/95 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col gap-3">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center font-extrabold text-sm shadow-md shadow-blue-200">
             SR
           </div>
           <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-base sm:text-lg font-bold text-slate-900">상권레이더 Pro</h1>
-            <span id="dataSourceBadge" class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-slate-100 text-slate-600">
+            <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">상권레이더 Pro</h1>
+            <span id="dataSourceBadge" class="px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-slate-100 text-slate-600">
               연결 확인 중...
             </span>
           </div>
         </div>
 
         <!-- Nationwide Address Search -->
-        <form id="placeSearchForm" class="flex items-center gap-1.5 w-full lg:w-auto">
+        <form id="placeSearchForm" class="flex items-center gap-2 w-full lg:w-auto">
           <input
             id="placeQueryInput"
             type="text"
-            placeholder="전국 지역·역·동 검색 (예: 부산 서면, 강남역, 제주시)"
-            class="flex-1 lg:w-80 px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            placeholder="어느 동네가 궁금하신가요? (예: 성수동, 강남역, 부산 서면)"
+            class="flex-1 lg:w-80 px-4 py-2 text-xs sm:text-sm bg-slate-100/80 border border-slate-200/80 rounded-full focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 transition"
           />
-          <button type="submit" class="px-3.5 py-2 text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition whitespace-nowrap">
-            지역 이동
+          <button type="submit" class="px-4 py-2 text-xs sm:text-sm font-bold bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white rounded-full shadow-sm transition whitespace-nowrap">
+            🔍 지역 이동
           </button>
         </form>
       </div>
@@ -74,39 +74,39 @@
       <!-- 업태(대분류) / 중분류 / 세부 업종(소분류) + 반경 + 리포트 -->
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2">
-          <select id="lclsSelect" aria-label="업태 선택" class="px-3 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <select id="lclsSelect" aria-label="업태 선택" class="px-3.5 py-1.5 text-xs sm:text-sm font-medium bg-slate-100/80 border border-slate-200/80 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500">
             <option value="">전체 업태</option>
-            <option value="I2" selected>업태: 음식</option>
-            <option value="G2">업태: 소매</option>
-            <option value="S2">업태: 수리·개인서비스</option>
-            <option value="P1">업태: 교육</option>
-            <option value="Q1">업태: 보건의료</option>
-            <option value="R1">업태: 예술·스포츠·여가</option>
-            <option value="I1">업태: 숙박</option>
-            <option value="L1">업태: 부동산</option>
+            <option value="I2" selected>🍽️ 업태: 음식</option>
+            <option value="G2">🛍️ 업태: 소매</option>
+            <option value="S2">✂️ 업태: 수리·개인서비스</option>
+            <option value="P1">📚 업태: 교육</option>
+            <option value="Q1">🏥 업태: 보건의료</option>
+            <option value="R1">⚽ 업태: 예술·스포츠·여가</option>
+            <option value="I1">🏨 업태: 숙박</option>
+            <option value="L1">🏢 업태: 부동산</option>
           </select>
 
-          <select id="mclsSelect" aria-label="중분류 업종 선택" class="px-3 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 max-w-[185px]">
+          <select id="mclsSelect" aria-label="중분류 업종 선택" class="px-3.5 py-1.5 text-xs sm:text-sm font-medium bg-slate-100/80 border border-slate-200/80 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 max-w-[185px]">
             <option value="">중분류 전체</option>
           </select>
 
-          <select id="sclsSelect" aria-label="세부 업종 선택" class="px-3 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 max-w-[195px]">
+          <select id="sclsSelect" aria-label="세부 업종 선택" class="px-3.5 py-1.5 text-xs sm:text-sm font-medium bg-slate-100/80 border border-slate-200/80 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 max-w-[195px]">
             <option value="">세부 업종 전체</option>
           </select>
 
-          <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5" role="group" aria-label="분석 반경">
-            <button type="button" data-radius="300" class="radius-btn px-2.5 py-1 text-xs font-medium rounded-md transition">300m</button>
-            <button type="button" data-radius="500" class="radius-btn px-2.5 py-1 text-xs font-medium rounded-md transition bg-indigo-600 text-white shadow-sm">500m</button>
-            <button type="button" data-radius="1000" class="radius-btn px-2.5 py-1 text-xs font-medium rounded-md transition">1km</button>
+          <div class="inline-flex rounded-full border border-slate-200 bg-slate-100/80 p-0.5" role="group" aria-label="분석 반경">
+            <button type="button" data-radius="300" class="radius-btn px-3 py-1 text-xs font-semibold rounded-full transition text-slate-600">300m</button>
+            <button type="button" data-radius="500" class="radius-btn px-3 py-1 text-xs font-semibold rounded-full transition bg-blue-600 text-white shadow-sm">500m</button>
+            <button type="button" data-radius="1000" class="radius-btn px-3 py-1 text-xs font-semibold rounded-full transition text-slate-600">1km</button>
           </div>
         </div>
 
-        <div class="flex items-center gap-1.5">
-          <button id="printReportBtn" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition">
-            PDF·인쇄
+        <div class="flex items-center gap-2">
+          <button id="printReportBtn" type="button" class="px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/70 rounded-full transition">
+            🖨️ PDF·인쇄
           </button>
-          <button id="exportCsvBtn" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition">
-            CSV 내보내기
+          <button id="exportCsvBtn" type="button" class="px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200/70 rounded-full transition">
+            📥 CSV 내보내기
           </button>
         </div>
       </div>
@@ -118,52 +118,67 @@
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
     <!-- KPI Row -->
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 print-kpi-grid">
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-        <div class="text-xs font-medium text-slate-500">상권 경쟁 밀집도</div>
-        <div class="mt-1.5 flex items-baseline gap-2">
-          <span id="kpiGrade" class="text-2xl sm:text-3xl font-extrabold text-indigo-600">-</span>
-          <span id="kpiGradeLabel" class="text-xs font-medium text-slate-600">조회 중</span>
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 print-kpi-grid">
+      <div class="bg-gradient-to-br from-sky-500 to-blue-600 text-white rounded-3xl p-4 sm:p-5 shadow-md shadow-sky-200/70 relative overflow-hidden">
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20 backdrop-blur-sm">경쟁 밀집도</span>
+          <span class="text-lg">🎯</span>
         </div>
-        <p class="mt-1 text-[11px] text-slate-400">반경 내 동종 업소 수 기준</p>
+        <div class="mt-2.5 flex items-baseline gap-2">
+          <span id="kpiGrade" class="text-3xl sm:text-4xl font-black tracking-tight">-</span>
+          <span id="kpiGradeLabel" class="text-xs sm:text-sm font-bold text-sky-100">조회 중</span>
+        </div>
+        <p class="mt-1.5 text-[11px] text-sky-100/90">반경 내 동종 업소 수 기준</p>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-        <div class="text-xs font-medium text-slate-500">반경 내 업소 수</div>
-        <div class="mt-1.5 flex items-baseline gap-2">
-          <span id="kpiCount" class="text-2xl sm:text-3xl font-extrabold text-slate-900">0</span>
-          <span class="text-xs text-slate-500">개</span>
+      <div class="bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-5 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700">반경 내 업소 수</span>
+          <span class="text-lg">🏪</span>
         </div>
-        <p id="kpiFranchise" class="mt-1 text-[11px] text-slate-500">프랜차이즈 비율 0%</p>
+        <div class="mt-2.5 flex items-baseline gap-1.5">
+          <span id="kpiCount" class="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">0</span>
+          <span class="text-xs font-semibold text-slate-500">개</span>
+        </div>
+        <p id="kpiFranchise" class="mt-1.5 text-[11px] font-medium text-slate-500">프랜차이즈 비율 0%</p>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-        <div class="text-xs font-medium text-slate-500">법정동 인구·주거 밀집도</div>
-        <div class="mt-1.5 flex items-baseline gap-2">
-          <span id="kpiDensityGrade" class="text-2xl sm:text-3xl font-extrabold text-sky-600">-</span>
-          <span id="kpiDensityCount" class="text-xs font-medium text-slate-600">주거단지 0동</span>
+      <div class="bg-gradient-to-br from-violet-500 to-purple-600 text-white rounded-3xl p-4 sm:p-5 shadow-md shadow-purple-200/70">
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20 backdrop-blur-sm">배후 인구·주거</span>
+          <span class="text-lg">👥</span>
         </div>
-        <p id="kpiAreaName" class="mt-1 text-[11px] text-slate-500">반경 내 아파트·주거건물 밀도</p>
+        <div class="mt-2.5 flex items-baseline gap-2 flex-wrap">
+          <span id="kpiDensityGrade" class="text-2xl sm:text-3xl font-black tracking-tight text-white">-</span>
+          <span id="kpiDensityCount" class="text-xs font-semibold text-purple-100">주거단지 0동</span>
+        </div>
+        <p id="kpiAreaName" class="mt-1.5 text-[11px] text-purple-100/90">반경 내 아파트·주거건물 밀도</p>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-        <div class="text-xs font-medium text-slate-500">공정위 가맹 월평균 매출</div>
-        <div class="mt-1.5 flex items-baseline gap-2">
-          <span id="kpiFtcSales" class="text-2xl sm:text-3xl font-extrabold text-emerald-600">-</span>
-          <span class="text-xs text-slate-500">만 원</span>
+      <div class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-3xl p-4 sm:p-5 shadow-md shadow-emerald-200/70">
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20 backdrop-blur-sm">공정위 월평균 매출</span>
+          <span class="text-lg">💰</span>
         </div>
-        <p id="kpiFtcMeta" class="mt-1 text-[11px] text-slate-500">지역·업종 평균 불러오는 중...</p>
+        <div class="mt-2.5 flex items-baseline gap-1.5">
+          <span id="kpiFtcSales" class="text-3xl sm:text-4xl font-black tracking-tight">-</span>
+          <span class="text-xs font-semibold text-emerald-100">만 원</span>
+        </div>
+        <p id="kpiFtcMeta" class="mt-1.5 text-[11px] text-emerald-100/90">지역·업종 평균 불러오는 중...</p>
       </div>
     </section>
 
     <!-- Map + Analysis Grid -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start print-stack">
       <!-- Map Column -->
-      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+      <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-5 shadow-sm space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-bold text-slate-900">전국 상권 경쟁 지도</h2>
-            <p class="text-xs text-slate-500">지도를 클릭하면 해당 좌표 기준으로 점포와 밀집도를 조회합니다.</p>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700">🗺️ 상권 지도</span>
+              <h2 class="text-sm font-extrabold text-slate-900">전국 상권 경쟁 지도</h2>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">지도를 클릭하면 해당 좌표의 점포와 인구를 바로 보여드려요.</p>
           </div>
           <div class="flex items-center gap-3 text-xs text-slate-600 print-hide-controls">
             <label class="inline-flex items-center gap-1 cursor-pointer">
@@ -189,26 +204,26 @@
           <span id="centerCoordsText">중심: 37.5444, 127.0561</span>
         </div>
 
-        <div id="facilitySummaryBox" class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 text-xs space-y-1.5">
+        <div id="facilitySummaryBox" class="p-3.5 rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/80 text-xs space-y-1.5">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-semibold text-amber-900">주변 주요 집객시설</span>
-            <span id="facilityCountsText" class="text-[11px] font-medium text-amber-800">조회 중...</span>
+            <span class="font-bold text-amber-900">📍 주변 주요 집객시설</span>
+            <span id="facilityCountsText" class="px-2 py-0.5 rounded-full bg-white/80 text-[11px] font-semibold text-amber-800">조회 중...</span>
           </div>
           <div id="facilityNamesText" class="text-[11px] text-slate-600 leading-relaxed">반경 내 지하철역·학교·병원·쇼핑시설을 불러오는 중입니다.</div>
         </div>
       </div>
 
       <!-- Analysis Tabs Column -->
-      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="border-b border-slate-200 px-4 pt-3 flex items-center gap-1 overflow-x-auto no-print">
-          <button type="button" data-tab="competitors" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap">
-            경쟁점 · 업종 분석
+      <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="border-b border-slate-100 bg-slate-50/60 px-4 py-3 flex items-center gap-2 overflow-x-auto no-print">
+          <button type="button" data-tab="competitors" class="tab-btn px-4 py-2 text-xs sm:text-sm font-bold rounded-full bg-blue-600 text-white shadow-sm whitespace-nowrap transition">
+            📊 경쟁점 · 업종 분석
           </button>
-          <button type="button" data-tab="ftc" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
-            공정위 평균 매출액
+          <button type="button" data-tab="ftc" class="tab-btn px-4 py-2 text-xs sm:text-sm font-bold rounded-full text-slate-600 hover:bg-white whitespace-nowrap transition">
+            💼 공정위 평균 매출액
           </button>
-          <button type="button" data-tab="bep" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
-            손익분기(BEP) 계산기
+          <button type="button" data-tab="bep" class="tab-btn px-4 py-2 text-xs sm:text-sm font-bold rounded-full text-slate-600 hover:bg-white whitespace-nowrap transition">
+            🧮 손익분기(BEP) 계산기
           </button>
         </div>
 
@@ -911,14 +926,14 @@
       const pop = state.population;
 
       if (pop && pop.totalPop > 0) {
-        gradeEl.className = 'text-xl sm:text-2xl font-extrabold text-sky-600';
+        gradeEl.className = 'text-2xl sm:text-3xl font-black tracking-tight text-white';
         gradeEl.textContent = `${Number(pop.totalPop).toLocaleString('ko-KR')}명`;
         const densityText = state.densityGrade ? ` · 주거밀도 ${state.densityGrade}` : '';
         countEl.textContent = `${Number(pop.households).toLocaleString('ko-KR')}세대${densityText}`;
         const ymText = pop.ym && pop.ym.length === 6 ? `${pop.ym.slice(0, 4)}.${pop.ym.slice(4)}` : '';
         areaEl.textContent = `${pop.areaName || state.nominatimArea || '법정동'} (${ymText} 행안부)`;
       } else {
-        gradeEl.className = 'text-2xl sm:text-3xl font-extrabold text-sky-600';
+        gradeEl.className = 'text-2xl sm:text-3xl font-black tracking-tight text-white';
         gradeEl.textContent = state.densityGrade || '-';
         countEl.textContent = `주거건물 ${state.residentialCount || 0}동 (집객 ${state.facilitiesCount || 0}곳)`;
         if (state.nominatimArea) areaEl.textContent = state.nominatimArea;
@@ -1243,9 +1258,9 @@
       btn.addEventListener('click', () => {
         state.radius = Number(btn.dataset.radius);
         document.querySelectorAll('.radius-btn').forEach((b) => {
-          b.className = 'radius-btn px-2.5 py-1 text-xs font-medium rounded-md transition text-slate-600 hover:text-slate-900';
+          b.className = 'radius-btn px-3 py-1 text-xs font-semibold rounded-full transition text-slate-600 hover:text-slate-900';
         });
-        btn.className = 'radius-btn px-2.5 py-1 text-xs font-medium rounded-md transition bg-indigo-600 text-white shadow-sm';
+        btn.className = 'radius-btn px-3 py-1 text-xs font-semibold rounded-full transition bg-blue-600 text-white shadow-sm';
         map.setView([state.centerLat, state.centerLng], state.radius >= 1000 ? 14 : 15);
         fetchAllLocationData();
       });
@@ -1275,9 +1290,9 @@
       btn.addEventListener('click', () => {
         state.activeTab = btn.dataset.tab;
         document.querySelectorAll('.tab-btn').forEach((b) => {
-          b.className = 'tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap';
+          b.className = 'tab-btn px-4 py-2 text-xs sm:text-sm font-bold rounded-full text-slate-600 hover:bg-white whitespace-nowrap transition';
         });
-        btn.className = 'tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap';
+        btn.className = 'tab-btn px-4 py-2 text-xs sm:text-sm font-bold rounded-full bg-blue-600 text-white shadow-sm whitespace-nowrap transition';
         document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
         document.getElementById(`tab-${state.activeTab}`).classList.remove('hidden');
       });
