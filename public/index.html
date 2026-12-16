@@ -70,9 +70,9 @@
             id="placeQueryInput"
             type="text"
             placeholder="어느 동네가 궁금하신가요? (예: 성수동, 강남역, 부산 서면)"
-            class="flex-1 lg:w-80 px-4 py-2 text-xs sm:text-sm bg-slate-100/80 border border-slate-200/80 rounded-full focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 transition"
+            class="flex-1 min-w-0 lg:w-80 px-3.5 sm:px-4 py-2 text-xs sm:text-sm bg-slate-100/80 border border-slate-200/80 rounded-full focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 transition"
           />
-          <button type="submit" class="px-4 py-2 text-xs sm:text-sm font-bold bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white rounded-full shadow-sm transition whitespace-nowrap">
+          <button type="submit" class="px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-bold bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white rounded-full shadow-sm transition whitespace-nowrap shrink-0">
             🔍 지역 이동
           </button>
         </form>
@@ -267,9 +267,9 @@
           <div id="competitorListSection" class="space-y-3">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <h3 class="text-sm font-bold text-slate-900">반경 내 점포 목록 (공공데이터)</h3>
-              <div class="flex items-center gap-2 no-print">
-                <input id="storeSearchInput" type="text" placeholder="상호·주소 검색..." class="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 w-40 sm:w-48" />
-                <select id="storeSortSelect" aria-label="정렬 기준" class="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <div class="flex items-center gap-2 no-print w-full sm:w-auto">
+                <input id="storeSearchInput" type="text" placeholder="상호·주소 검색..." class="flex-1 min-w-0 sm:flex-none px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:w-48" />
+                <select id="storeSortSelect" aria-label="정렬 기준" class="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 shrink-0">
                   <option value="distance">가까운 순</option>
                   <option value="name">이름 순</option>
                 </select>
@@ -280,11 +280,11 @@
               <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50 text-slate-500 border-b border-slate-200 sticky top-0">
                   <tr>
-                    <th class="py-2.5 px-3 font-semibold">상호명</th>
-                    <th class="py-2.5 px-3 font-semibold">구분</th>
-                    <th class="py-2.5 px-3 font-semibold">세부 업종</th>
-                    <th class="py-2.5 px-3 font-semibold">거리</th>
-                    <th class="py-2.5 px-3 font-semibold">도로명 주소</th>
+                    <th class="py-2.5 px-3 font-semibold whitespace-nowrap">상호명</th>
+                    <th class="py-2.5 px-3 font-semibold whitespace-nowrap">구분</th>
+                    <th class="py-2.5 px-3 font-semibold whitespace-nowrap">세부 업종</th>
+                    <th class="py-2.5 px-3 font-semibold whitespace-nowrap">거리</th>
+                    <th class="py-2.5 px-3 font-semibold whitespace-nowrap">도로명 주소</th>
                   </tr>
                 </thead>
                 <tbody id="competitorTableBody" class="divide-y divide-slate-100"></tbody>
@@ -514,6 +514,14 @@
       { label: 'BBQ', keys: ['BBQ', 'bbq'] },
       { label: '푸라닭', keys: ['푸라닭'] },
       { label: '노랑통닭', keys: ['노랑통닭'] },
+      { label: '매머드커피', keys: ['매머드'] },
+      { label: '더벤티', keys: ['더벤티'] },
+      { label: '디저트39', keys: ['디저트39'] },
+      { label: '맘스터치', keys: ['맘스터치'] },
+      { label: '롯데리아', keys: ['롯데리아'] },
+      { label: '버거킹', keys: ['버거킹'] },
+      { label: '맥도날드', keys: ['맥도날드'] },
+      { label: '써브웨이', keys: ['써브웨이'] },
       { label: '본죽', keys: ['본죽'] },
       { label: '파리바게뜨', keys: ['파리바게뜨'] },
       { label: '뚜레쥬르', keys: ['뚜레쥬르'] },
@@ -534,6 +542,9 @@
       centerLng: 127.056110,
       region: '서울',
       ftcMonthlyRev: null,
+      selectedFtcIndustry: null,
+      populationLoading: false,
+      populationReqId: 0,
       showCompetitors: true,
       showFacilities: true,
       searchQuery: '',
@@ -573,19 +584,19 @@
       subCategoryChart = new Chart(document.getElementById('subCategoryChart'), {
         type: 'bar',
         data: { labels: [], datasets: [{ label: '점포 수', data: [], backgroundColor: '#0ea5e9', borderRadius: 6 }] },
-        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0, maxTicksLimit: 6 } } } }
       });
 
       brandTopChart = new Chart(document.getElementById('brandTopChart'), {
         type: 'bar',
         data: { labels: [], datasets: [{ label: '매장 수', data: [], backgroundColor: '#6366f1', borderRadius: 6 }] },
-        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0, maxTicksLimit: 6 } } } }
       });
 
       distanceBandChart = new Chart(document.getElementById('distanceBandChart'), {
         type: 'bar',
         data: { labels: ['100m 이내', '100~300m', '300~500m', '500m 초과'], datasets: [{ label: '점포 수', data: [0, 0, 0, 0], backgroundColor: '#4f46e5', borderRadius: 6 }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0, maxTicksLimit: 6 } } } }
       });
 
       brandMixChart = new Chart(document.getElementById('brandMixChart'), {
@@ -748,9 +759,22 @@
 
         const hasValidSales = (i) => parseAmtMan(i.avgSales) > 0 || parseAmtMan(i.areaUnitAvgSales) > 0;
         let firstValid = null;
-        for (const kw of kwList) {
-          firstValid = items.find((i) => hasValidSales(i) && (i.industry || '').includes(kw));
-          if (firstValid) break;
+        if (state.selectedFtcIndustry) {
+          firstValid = items.find((i) => hasValidSales(i) && i.industry === state.selectedFtcIndustry);
+        }
+        if (!firstValid) {
+          for (const kw of kwList) {
+            firstValid =
+              items.find((i) => hasValidSales(i) && (i.industry || '').trim() === kw) ||
+              items.find((i) => hasValidSales(i) && (i.industry || '').trim().startsWith(kw));
+            if (firstValid) break;
+          }
+        }
+        if (!firstValid) {
+          for (const kw of kwList) {
+            firstValid = items.find((i) => hasValidSales(i) && (i.industry || '').includes(kw));
+            if (firstValid) break;
+          }
         }
         if (!firstValid) {
           firstValid = items.find((i) => parseAmtMan(i.avgSales) > 0) || items.find(hasValidSales) || items[0];
@@ -802,7 +826,10 @@
           ftcBody.querySelectorAll('tr[data-ftc-idx]').forEach((tr) => {
             tr.addEventListener('click', () => {
               const idx = Number(tr.dataset.ftcIdx);
-              if (items[idx]) applyFtcSelection(items[idx], true);
+              if (items[idx]) {
+                state.selectedFtcIndustry = items[idx].industry || null;
+                applyFtcSelection(items[idx], true);
+              }
             });
           });
 
@@ -848,59 +875,15 @@
         })
         .catch(() => {});
 
-      // 2) Overpass API 헬퍼 (미러 서버 자동 폴백)
-      async function queryOverpass(q) {
-        const endpoints = [
-          'https://overpass-api.de/api/interpreter',
-          'https://overpass.kumi.systems/api/interpreter'
-        ];
-        for (const ep of endpoints) {
-          try {
-            const res = await fetch(ep, {
-              method: 'POST',
-              body: 'data=' + encodeURIComponent(q)
-            });
-            if (res.ok) return await res.json();
-          } catch {}
-        }
-        return null;
-      }
-
       document.getElementById('facilityCountsText').textContent = '조회 중...';
       document.getElementById('facilityNamesText').textContent = '반경 내 지하철역·학교·병원·쇼핑시설을 불러오는 중입니다.';
 
-      const facQuery = `[out:json][timeout:12];(nwr["railway"="station"](around:${r},${lat},${lng});nwr["station"="subway"](around:${r},${lat},${lng});nwr["amenity"~"^(school|university|hospital)$"](around:${r},${lat},${lng});nwr["shop"~"^(mall|department_store|supermarket)$"](around:${r},${lat},${lng}););out center 100;`;
-      const resQuery = `[out:json][timeout:10];way["building"~"^(apartments|residential|house|detached)$"](around:${r},${lat},${lng});out count;`;
-
       try {
-        const facData = await queryOverpass(facQuery);
-        const resData = await queryOverpass(resQuery);
-
-        const elements = facData?.elements || [];
-        const facilities = [];
-        const seen = new Set();
-
-        elements.forEach((el) => {
-          const tags = el.tags || {};
-          const fLat = el.lat || el.center?.lat;
-          const fLng = el.lon || el.center?.lon;
-          if (!fLat || !fLng || !tags.name) return;
-          let kind = '집객시설';
-          if (tags.railway === 'station' || tags.station === 'subway') kind = '지하철역';
-          else if (tags.amenity === 'school' || tags.amenity === 'university') kind = '학교';
-          else if (tags.amenity === 'hospital') kind = '병원';
-          else if (tags.shop) kind = '대형쇼핑';
-          const key = `${kind}:${tags.name}`;
-          if (seen.has(key)) return;
-          seen.add(key);
-          facilities.push({ name: tags.name, kind, lat: fLat, lng: fLng });
-        });
-
-        let residentialCount = null;
-        const countTags = resData?.elements?.[0]?.tags;
-        if (countTags) {
-          residentialCount = Number(countTags.ways || countTags.total || 0);
-        }
+        const res = await fetch(`/api/facilities?action=facilities&lat=${lat}&lng=${lng}&radius=${r}`);
+        if (!res.ok) throw new Error('집객시설 조회 실패');
+        const data = await res.json();
+        const facilities = data.facilities || [];
+        const residentialCount = data.residentialCount ?? null;
 
         state.facilities = facilities;
         renderFacilities();
@@ -963,6 +946,14 @@
       const areaEl = document.getElementById('kpiAreaName');
       const pop = state.population;
 
+      if (state.populationLoading) {
+        gradeEl.className = 'text-2xl sm:text-3xl font-black tracking-tight text-white/90';
+        gradeEl.textContent = '조회 중...';
+        countEl.textContent = '배후 인구·세대수 불러오는 중';
+        areaEl.textContent = state.nominatimArea || '행정동 확인 중...';
+        return;
+      }
+
       if (pop && pop.totalPop > 0) {
         gradeEl.className = 'text-2xl sm:text-3xl font-black tracking-tight text-white';
         gradeEl.textContent = `${Number(pop.totalPop).toLocaleString('ko-KR')}명`;
@@ -979,6 +970,9 @@
     }
 
     async function fetchPopulation(stdgCd) {
+      const reqId = ++state.populationReqId;
+      state.populationLoading = true;
+      renderPopulationAndDensityCard();
       try {
         const params = new URLSearchParams({
           action: 'population',
@@ -987,17 +981,27 @@
         });
         if (stdgCd) params.set('stdg_cd', stdgCd);
         const res = await fetch(`/api/population?${params.toString()}`);
-        if (!res.ok) return;
-        const pop = await res.json();
-        state.population = pop && pop.totalPop > 0 ? pop : null;
-        renderPopulationAndDensityCard();
+        if (reqId !== state.populationReqId) return;
+        if (res.ok) {
+          const pop = await res.json();
+          if (reqId !== state.populationReqId) return;
+          state.population = pop && pop.totalPop > 0 ? pop : null;
+        }
       } catch {
         // Fallback silently to Overpass residential density
+      } finally {
+        if (reqId === state.populationReqId) {
+          state.populationLoading = false;
+          renderPopulationAndDensityCard();
+        }
       }
     }
 
     async function fetchAllLocationData() {
       state.population = null;
+      state.populationLoading = true;
+      state.nominatimArea = '';
+      renderPopulationAndDensityCard();
       fetchAreaDensityAndFacilities();
       fetchFtcSales();
       await fetchCompetitors();
@@ -1146,15 +1150,18 @@
 
       const tbody = document.getElementById('competitorTableBody');
       if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">표시할 점포가 없습니다. 지도를 클릭하거나 업종·반경을 조정해 보세요.</td></tr>`;
+        const emptyMsg = state.stores.length > 0 && q
+          ? `"${state.searchQuery.trim()}" 검색어와 일치하는 점포가 없습니다.`
+          : '표시할 점포가 없습니다. 지도를 클릭하거나 업종·반경을 조정해 보세요.';
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">${emptyMsg}</td></tr>`;
         return;
       }
 
       tbody.innerHTML = list.map((s) => `
         <tr class="hover:bg-slate-50 transition">
           <td class="py-2.5 px-3 font-medium text-slate-900">${s.name || '-'}</td>
-          <td class="py-2.5 px-3">
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${s.isFranchise ? 'bg-indigo-50 text-indigo-700' : 'bg-emerald-50 text-emerald-700'}">
+          <td class="py-2.5 px-3 whitespace-nowrap">
+            <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${s.isFranchise ? 'bg-indigo-50 text-indigo-700' : 'bg-emerald-50 text-emerald-700'}">
               ${s.isFranchise ? '프랜차이즈' : '일반'}
             </span>
           </td>
@@ -1248,11 +1255,14 @@
         document.getElementById('ftcRegionSelect').value = matchedRegion;
       }
       showToast(`"${q}" 위치 검색 중...`);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
       try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=kr&limit=1&q=${encodeURIComponent(q)}`);
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=kr&limit=1&q=${encodeURIComponent(q)}`, { signal: controller.signal });
+        clearTimeout(timer);
         const list = await res.json();
         if (!list || list.length === 0) {
-          showToast('검색된 위치가 없습니다. 동 이름이나 역 이름을 입력해 주세요.');
+          showToast(`"${q}"에 해당하는 위치를 찾을 수 없습니다.`);
           return;
         }
         state.centerLat = Number(parseFloat(list[0].lat).toFixed(6));
@@ -1260,7 +1270,8 @@
         map.setView([state.centerLat, state.centerLng], state.radius >= 1000 ? 14 : 15);
         fetchAllLocationData();
       } catch {
-        showToast('위치 검색 중 오류가 발생했습니다.');
+        clearTimeout(timer);
+        showToast('위치 검색 시간이 초과되었거나 오류가 발생했습니다.');
       }
     });
 

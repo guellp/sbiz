@@ -1,3 +1,4 @@
+import asyncio
 import xml.etree.ElementTree as ET
 import re
 from datetime import datetime
@@ -20,8 +21,16 @@ SERVICE_KEY = unquote(RAW_KEY) if "%" in RAW_KEY else RAW_KEY
 
 FRANCHISE_KEYWORDS = (
     "스타벅스", "메가엠지씨", "메가MGC", "컴포즈", "빽다방", "이디야",
-    "투썸", "할리스", "파스쿠찌", "공차", "교촌", "BHC", "BBQ", "푸라닭",
-    "노랑통닭", "본죽", "작심", "초심", "어라운드", "GS25", "CU", "세븐일레븐",
+    "투썸", "할리스", "파스쿠찌", "공차", "매머드", "더벤티", "디저트39",
+    "탐앤탐스", "엔제리너스", "커피빈", "폴바셋", "블루보틀", "만랩",
+    "바나프레소", "텐퍼센트", "우지커피", "감성커피", "달콤커피", "요거프레소",
+    "교촌", "BHC", "BBQ", "푸라닭", "노랑통닭", "굽네", "네네치킨",
+    "페리카나", "처갓집", "호식이", "자담치킨", "지코바", "60계",
+    "도미노피자", "피자헛", "파파존스", "피자스쿨", "피자마루", "반올림피자",
+    "맘스터치", "롯데리아", "버거킹", "맥도날드", "노브랜드버거", "써브웨이",
+    "본죽", "김밥천국", "죠스떡볶이", "엽기떡볶이", "신전떡볶이", "명랑핫도그",
+    "홍콩반점", "새마을식당", "역전할머니맥주", "한신포차", "배스킨라빈스", "던킨",
+    "설빙", "작심", "초심", "어라운드", "GS25", "CU", "세븐일레븐",
     "이마트24", "올리브영", "다이소", "파리바게뜨", "뚜레쥬르"
 )
 
@@ -337,6 +346,148 @@ async def fetch_population(stdg_cd: str | None, lat: float | None, lng: float | 
 
     return {"stdgCd": stdg_cd, "totalPop": 0, "households": 0, "message": "행안부 인구 데이터를 불러올 수 없습니다."}
 
+
+async def fetch_facilities(lat: float, lng: float, radius: int):
+    r = min(max(radius, 100), 2000)
+    fac_query = (
+        f'[out:json][timeout:8];('
+        f'nwr["railway"="station"](around:{r},{lat},{lng});'
+        f'nwr["station"="subway"](around:{r},{lat},{lng});'
+        f'nwr["amenity"~"^(school|university|hospital)$"](around:{r},{lat},{lng});'
+        f'nwr["shop"~"^(mall|department_store|supermarket)$"](around:{r},{lat},{lng});'
+        f');out center 100;'
+    )
+    res_query = (
+        f'[out:json][timeout:6];'
+        f'way["building"~"^(apartments|residential|house|detached)$"](around:{r},{lat},{lng});'
+        f'out count;'
+    )
+    endpoints = [
+        "https://overpass-api.de/api/interpreter",
+        "https://overpass.kumi.systems/api/interpreter",
+        "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    ]
+
+    async def query_overpass(query_str: str):
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            for ep in endpoints:
+                try:
+                    res = await client.post(ep, data={"data": query_str})
+                    if res.status_code == 200:
+                        return res.json()
+                except Exception:
+                    continue
+        return None
+
+    async def fallback_public_facilities():
+        if not SERVICE_KEY:
+            return []
+        targets = [
+            ("Q1", "병원"),
+            ("P1", "학교"),
+            ("G2", "대형쇼핑"),
+        ]
+        found = []
+        seen_names = set()
+        async with httpx.AsyncClient(timeout=6.0) as client:
+            responses = await asyncio.gather(
+                *[
+                    client.get(
+                        f"{BASE_URL}/storeListInRadius",
+                        params={
+                            "serviceKey": SERVICE_KEY,
+                            "pageNo": 1,
+                            "numOfRows": 30,
+                            "radius": r,
+                            "cx": lng,
+                            "cy": lat,
+                            "indsLclsCd": lcls,
+                            "type": "json",
+                        },
+                    )
+                    for lcls, _ in targets
+                ],
+                return_exceptions=True,
+            )
+        for (_, kind), resp in zip(targets, responses):
+            if isinstance(resp, Exception) or resp.status_code != 200:
+                continue
+            try:
+                items = extract_items(resp.json())
+            except Exception:
+                continue
+            for it in items:
+                name = (it.get("bizesNm") or "").strip()
+                scls_nm = it.get("indsSclsNm") or ""
+                if not name or not it.get("lat") or not it.get("lon"):
+                    continue
+                if kind == "학교" and not any(k in (scls_nm + name) for k in ("초등", "중학", "고등", "대학", "학교")):
+                    continue
+                if kind == "대형쇼핑" and not any(k in (scls_nm + name) for k in ("백화점", "마트", "쇼핑", "아울렛", "몰", "슈퍼")):
+                    continue
+                if kind == "병원" and not any(k in (scls_nm + name) for k in ("병원", "의원", "치과", "한의원", "메디컬")):
+                    continue
+                key = f"{kind}:{name}"
+                if key in seen_names:
+                    continue
+                seen_names.add(key)
+                found.append({
+                    "name": name,
+                    "kind": kind,
+                    "lat": float(it["lat"]),
+                    "lng": float(it["lon"]),
+                })
+        return found
+
+    fac_data, res_data = await asyncio.gather(
+        query_overpass(fac_query),
+        query_overpass(res_query),
+    )
+
+    facilities = []
+    seen = set()
+    for el in (fac_data or {}).get("elements", []):
+        tags = el.get("tags") or {}
+        f_lat = el.get("lat") or (el.get("center") or {}).get("lat")
+        f_lng = el.get("lon") or (el.get("center") or {}).get("lon")
+        name = (tags.get("name") or "").strip()
+        if not f_lat or not f_lng or not name:
+            continue
+        kind = "집객시설"
+        if tags.get("railway") == "station" or tags.get("station") == "subway":
+            kind = "지하철역"
+        elif tags.get("amenity") in ("school", "university"):
+            kind = "학교"
+        elif tags.get("amenity") == "hospital":
+            kind = "병원"
+        elif tags.get("shop"):
+            kind = "대형쇼핑"
+        key = f"{kind}:{name}"
+        if key in seen:
+            continue
+        seen.add(key)
+        facilities.append({"name": name, "kind": kind, "lat": float(f_lat), "lng": float(f_lng)})
+
+    if not facilities:
+        facilities = await fallback_public_facilities()
+
+    residential_count = None
+    res_elements = (res_data or {}).get("elements") or []
+    if res_elements:
+        count_tags = res_elements[0].get("tags") or {}
+        raw_cnt = count_tags.get("ways") or count_tags.get("total")
+        if raw_cnt is not None:
+            try:
+                residential_count = int(raw_cnt)
+            except ValueError:
+                residential_count = None
+
+    return {
+        "facilities": facilities,
+        "residentialCount": residential_count,
+    }
+
+
 @app.get("/{full_path:path}")
 async def vercel_dispatch(
     full_path: str,
@@ -358,6 +509,8 @@ async def vercel_dispatch(
         return await fetch_ftc_sales(inds_lcls_cd, region)
     if action == "population":
         return await fetch_population(stdg_cd, lat, lng)
+    if action == "facilities" and lat is not None and lng is not None:
+        return await fetch_facilities(lat, lng, radius)
     if lat is not None and lng is not None:
         return await fetch_stores(lat, lng, radius, inds_lcls_cd, inds_mcls_cd, inds_scls_cd)
     return {"ok": True, "hasDataGoKrKey": bool(SERVICE_KEY)}
