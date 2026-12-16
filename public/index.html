@@ -175,6 +175,64 @@
       </div>
     </section>
 
+    <!-- AI Diagnosis & Smart Action Bar -->
+    <section class="bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="space-y-1 flex-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">🤖 AI 상권 한 줄 진단</span>
+            <span id="aiDiagBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">분석 중</span>
+          </div>
+          <p id="aiDiagText" class="text-xs sm:text-sm font-medium text-slate-700 leading-relaxed">
+            상권 데이터를 불러오면 경쟁 강도·배후 인구·손익분기(BEP)를 종합해 핵심 전략을 요약해 드립니다.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0 no-print">
+          <button id="pinCompareBtn" type="button" class="px-3.5 py-2 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/70 rounded-full transition whitespace-nowrap">
+            ⚖️ 현재 입지 비교 기준(A) 고정
+          </button>
+          <button id="openConsultBtn" type="button" class="px-3.5 py-2 text-xs font-bold text-white bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-900 hover:to-black rounded-full shadow-sm transition whitespace-nowrap">
+            📩 1:1 정밀 상권 진단 신청
+          </button>
+        </div>
+      </div>
+
+      <!-- A vs B Location Comparison Panel -->
+      <div id="comparePanel" class="hidden border-t border-slate-200/80 pt-4 space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700">⚖️ 입지 A vs B 비교</span>
+            <span class="text-xs text-slate-500">다른 동네를 검색하거나 지도를 클릭하면 기준(A)과 나란히 비교됩니다.</span>
+          </div>
+          <button id="clearCompareBtn" type="button" class="text-xs font-semibold text-slate-500 hover:text-rose-600 transition">비교 닫기 ✕</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="compareCardsGrid"></div>
+      </div>
+    </section>
+
+    <!-- Consulting Modal -->
+    <div id="consultModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+      <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">경영컨설팅 전문가 연결</span>
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1.5">1:1 정밀 상권 진단 & 창업 상담</h3>
+            <p class="text-xs text-slate-500 mt-0.5">현재 조회한 상권 분석 요약이 자동으로 정리되었습니다. 복사해서 상담 시 바로 전달해 주세요.</p>
+          </div>
+          <button id="closeConsultBtn" type="button" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-1">✕</button>
+        </div>
+        <textarea id="consultSummaryBox" rows="6" readonly class="w-full p-3 text-xs font-mono bg-slate-50 border border-slate-200 rounded-2xl text-slate-700 focus:outline-none"></textarea>
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <button id="copyConsultBtn" type="button" class="px-4 py-2 text-xs sm:text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-full transition">
+            📋 분석 요약 복사하기
+          </button>
+          <a id="mailtoConsultLink" href="mailto:?subject=상권레이더%20Pro%20정밀%20진단%20요청" class="px-4 py-2 text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-full transition">
+            ✉️ 이메일로 바로 보내기
+          </a>
+        </div>
+      </div>
+    </div>
+
     <!-- Map + Analysis Grid -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start print-stack">
       <!-- Map Column -->
@@ -993,6 +1051,8 @@
         if (reqId === state.populationReqId) {
           state.populationLoading = false;
           renderPopulationAndDensityCard();
+          renderAiDiagnosis();
+          renderComparePanel();
         }
       }
     }
@@ -1138,6 +1198,8 @@
 
       renderCompetitorTable();
       updateBepCalculator();
+      renderAiDiagnosis();
+      renderComparePanel();
     }
 
     function renderCompetitorTable() {
@@ -1233,7 +1295,159 @@
         badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800';
         verdictText.textContent = `현재 고정비 기준 손익분기 매출(${bepRev.toLocaleString()}만 원)이 ${sourceLabel}(${avgRev.toLocaleString()}만 원)을 초과합니다.`;
       }
+      state.lastEstProfit = estProfit;
+      state.lastBepRev = bepRev;
+      state.lastAvgRev = avgRev;
+      renderAiDiagnosis();
+      renderComparePanel();
     }
+
+    function getCurrentAreaTitle() {
+      return state.population?.areaName || state.nominatimArea || `${state.centerLat.toFixed(4)}, ${state.centerLng.toFixed(4)}`;
+    }
+
+    function buildCurrentSnapshot() {
+      const shownCount = state.stores.length;
+      const franchiseCount = state.stores.filter((s) => s.isFranchise).length;
+      const franchisePct = shownCount ? Math.round((franchiseCount / shownCount) * 100) : 0;
+      const count = state.totalCount ?? shownCount;
+      let grade = 'D';
+      if (count >= 40) grade = 'A';
+      else if (count >= 20) grade = 'B';
+      else if (count >= 8) grade = 'C';
+      return {
+        area: getCurrentAreaTitle(),
+        radius: state.radius,
+        grade,
+        count,
+        franchisePct,
+        pop: state.population?.totalPop || 0,
+        households: state.population?.households || 0,
+        ftcRev: state.lastAvgRev || state.ftcMonthlyRev || 0,
+        bepRev: state.lastBepRev || 0,
+        estProfit: state.lastEstProfit ?? 0,
+        facilities: state.facilities?.length || 0,
+      };
+    }
+
+    function renderAiDiagnosis() {
+      const badgeEl = document.getElementById('aiDiagBadge');
+      const textEl = document.getElementById('aiDiagText');
+      if (!badgeEl || !textEl) return;
+      const snap = buildCurrentSnapshot();
+
+      const compMsg =
+        snap.count >= 40
+          ? `경쟁 점포 ${snap.count}개로 초밀집 상권`
+          : snap.count >= 20
+          ? `경쟁 점포 ${snap.count}개로 활성 상권`
+          : `경쟁 점포 ${snap.count}개로 비교적 여유 있는 상권`;
+
+      const franMsg =
+        snap.franchisePct >= 30
+          ? `프랜차이즈 비중(${snap.franchisePct}%)이 높아 브랜드 신뢰도·가성비 경쟁이 치열합니다.`
+          : `프랜차이즈 비중(${snap.franchisePct}%)이 낮아 차별화된 개인 콘셉트 진입 여지가 큽니다.`;
+
+      const popMsg = snap.pop > 0 ? `배후 인구 ${snap.pop.toLocaleString()}명(${snap.households.toLocaleString()}세대) 기반, ` : '';
+      const profitMsg =
+        snap.estProfit >= 300
+          ? `예상 월 순이익 +${snap.estProfit.toLocaleString()}만 원으로 수익성 양호.`
+          : snap.estProfit >= 0
+          ? `손익분기점 부근(+${snap.estProfit.toLocaleString()}만 원)이므로 임대료·인건비 절감이 핵심입니다.`
+          : `현 기준 예상 적자(${snap.estProfit.toLocaleString()}만 원)로 객단가 상향이나 고정비 조정이 필요합니다.`;
+
+      if (snap.estProfit >= 300) {
+        badgeEl.textContent = '진입 유망';
+        badgeEl.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+      } else if (snap.estProfit >= 0) {
+        badgeEl.textContent = '신중 검토';
+        badgeEl.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+      } else {
+        badgeEl.textContent = '전략 보완 필요';
+        badgeEl.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800';
+      }
+      textEl.textContent = `[${snap.area} · 반경 ${snap.radius}m] ${compMsg}이며, ${franMsg} ${popMsg}${profitMsg}`;
+    }
+
+    function renderComparePanel() {
+      const panel = document.getElementById('comparePanel');
+      const grid = document.getElementById('compareCardsGrid');
+      const pinBtn = document.getElementById('pinCompareBtn');
+      if (!panel || !grid || !pinBtn) return;
+
+      if (!state.pinnedSnapshot) {
+        panel.classList.add('hidden');
+        pinBtn.textContent = '⚖️ 현재 입지 비교 기준(A) 고정';
+        return;
+      }
+
+      panel.classList.remove('hidden');
+      pinBtn.textContent = `📌 기준(A) 변경 (${state.pinnedSnapshot.area})`;
+      const a = state.pinnedSnapshot;
+      const b = buildCurrentSnapshot();
+
+      const cardHtml = (label, s, accent) => `
+        <div class="rounded-2xl border ${accent} p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-slate-900">${label}: ${s.area}</span>
+            <span class="text-[11px] font-semibold text-slate-500">반경 ${s.radius}m · 등급 ${s.grade}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-white/80 rounded-xl p-2"><span class="text-slate-400 block text-[10px]">경쟁 점포</span><strong class="text-slate-900">${s.count.toLocaleString()}개 (프랜 ${s.franchisePct}%)</strong></div>
+            <div class="bg-white/80 rounded-xl p-2"><span class="text-slate-400 block text-[10px]">배후 인구</span><strong class="text-slate-900">${s.pop > 0 ? s.pop.toLocaleString() + '명' : '집계 중'}</strong></div>
+            <div class="bg-white/80 rounded-xl p-2"><span class="text-slate-400 block text-[10px]">기준 월매출</span><strong class="text-slate-900">${s.ftcRev.toLocaleString()}만 원</strong></div>
+            <div class="bg-white/80 rounded-xl p-2"><span class="text-slate-400 block text-[10px]">예상 월순이익</span><strong class="${s.estProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${s.estProfit >= 0 ? '+' : ''}${s.estProfit.toLocaleString()}만 원</strong></div>
+          </div>
+        </div>
+      `;
+      grid.innerHTML =
+        cardHtml('🅰️ 기준 입지', a, 'border-indigo-200 bg-indigo-50/40') +
+        cardHtml('🅱️ 현재 입지', b, 'border-emerald-200 bg-emerald-50/40');
+    }
+
+    document.getElementById('pinCompareBtn')?.addEventListener('click', () => {
+      state.pinnedSnapshot = buildCurrentSnapshot();
+      renderComparePanel();
+      showToast(`"${state.pinnedSnapshot.area}"을(를) 비교 기준(A)으로 고정했습니다. 다른 지역으로 이동해 보세요!`);
+    });
+
+    document.getElementById('clearCompareBtn')?.addEventListener('click', () => {
+      state.pinnedSnapshot = null;
+      renderComparePanel();
+    });
+
+    document.getElementById('openConsultBtn')?.addEventListener('click', () => {
+      const snap = buildCurrentSnapshot();
+      const lclsTxt = document.getElementById('lclsSelect')?.selectedOptions?.[0]?.textContent || '전체';
+      const summary = [
+        `[상권레이더 Pro 1:1 정밀 진단 요청]`,
+        `- 분석 지역: ${snap.area} (반경 ${snap.radius}m)`,
+        `- 선택 업태: ${lclsTxt}`,
+        `- 경쟁 현황: 총 ${snap.count}개 점포 (밀집도 ${snap.grade}등급, 프랜차이즈 ${snap.franchisePct}%)`,
+        `- 배후 인구: ${snap.pop > 0 ? snap.pop.toLocaleString() + '명 / ' + snap.households.toLocaleString() + '세대' : '조회 중'}`,
+        `- 기준 월매출: ${snap.ftcRev.toLocaleString()}만 원 / 손익분기(BEP): ${snap.bepRev.toLocaleString()}만 원`,
+        `- 예상 월순이익: ${snap.estProfit >= 0 ? '+' : ''}${snap.estProfit.toLocaleString()}만 원`,
+      ].join('\n');
+      document.getElementById('consultSummaryBox').value = summary;
+      document.getElementById('mailtoConsultLink').href = `mailto:?subject=${encodeURIComponent('[상권레이더 Pro] ' + snap.area + ' 상권 진단 요청')}&body=${encodeURIComponent(summary)}`;
+      document.getElementById('consultModal').classList.remove('hidden');
+    });
+
+    document.getElementById('closeConsultBtn')?.addEventListener('click', () => {
+      document.getElementById('consultModal').classList.add('hidden');
+    });
+
+    document.getElementById('copyConsultBtn')?.addEventListener('click', async () => {
+      const text = document.getElementById('consultSummaryBox').value;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('상권 분석 요약이 클립보드에 복사되었습니다!');
+      } catch {
+        document.getElementById('consultSummaryBox').select();
+        document.execCommand('copy');
+        showToast('상권 분석 요약을 복사했습니다!');
+      }
+    });
 
     function showToast(msg) {
       const el = document.getElementById('toast');
