@@ -32,14 +32,15 @@
       .print-kpi-grid > div { padding: 6px 9px !important; border-radius: 12px !important; box-shadow: none !important; }
       .print-stack { display: block !important; }
       .print-stack > div { width: 100% !important; margin-bottom: 5px !important; border: none !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; }
-      .print-stack .space-y-3\.5 > * + *, .tab-panel.space-y-4 > * + *, .space-y-3 > * + * { margin-top: 5px !important; }
+      .print-stack .space-y-3\.5 > * + *, .tab-panel.space-y-4 > * + *, .tab-panel.space-y-5 > * + *, .space-y-3 > * + * { margin-top: 5px !important; }
       #map { height: 155px !important; }
       #facilitySummaryBox { padding: 5px 8px !important; break-inside: avoid; page-break-inside: avoid; }
       .print-hide-controls { display: none !important; }
       .tab-panel { display: block !important; padding: 3px 0 !important; }
       .print-charts-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 6px !important; }
       .print-charts-grid > div { padding: 5px 8px !important; break-inside: avoid; page-break-inside: avoid; }
-      .print-chart-box { height: 96px !important; }
+      .print-chart-box { height: 96px !important; overflow: hidden !important; }
+      .print-chart-box canvas { max-height: 96px !important; width: 100% !important; }
       #competitorListSection { margin-top: 6px !important; }
       #tab-ftc { margin-top: 6px !important; }
       #tab-bep { margin-top: 6px !important; }
