@@ -321,6 +321,7 @@
             <table class="w-full text-left text-xs">
               <thead class="bg-slate-50 text-slate-500 border-b border-slate-200 sticky top-0">
                 <tr>
+                  <th class="py-2.5 px-3 font-semibold text-center w-12">선택</th>
                   <th class="py-2.5 px-3 font-semibold">지역</th>
                   <th class="py-2.5 px-3 font-semibold">업종 중분류</th>
                   <th class="py-2.5 px-3 font-semibold">연평균 매출액</th>
@@ -683,7 +684,7 @@
           ftcKpi.textContent = '-';
           ftcMeta.textContent = '공정위 API 활용신청 후 표시됩니다';
           ftcStatus.textContent = data.message || '공정거래위원회 API 데이터를 불러오지 못했습니다.';
-          ftcBody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">공공데이터포털에서 공정위 가맹정보 API 활용신청을 완료하시면 실제 지역·업종별 평균 매출액이 표시됩니다.</td></tr>`;
+          ftcBody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">공공데이터포털에서 공정위 가맹정보 API 활용신청을 완료하시면 실제 지역·업종별 평균 매출액이 표시됩니다.</td></tr>`;
           updateBepCalculator();
           return;
         }
@@ -739,42 +740,64 @@
         if (!firstValid) {
           firstValid = items.find((i) => parseAmtMan(i.avgSales) > 0) || items.find(hasValidSales) || items[0];
         }
-        let annualManwon = parseAmtMan(firstValid.avgSales);
-        let isEstimatedFromUnit = false;
-        if (annualManwon === 0) {
-          const unitManFirst = parseAmtMan(firstValid.areaUnitAvgSales);
-          if (unitManFirst > 0) {
-            annualManwon = unitManFirst * 15; // 15평(약 50㎡) 표준 매장 환산
-            isEstimatedFromUnit = true;
+        const applyFtcSelection = (selectedRow, notify = false) => {
+          let annualManwon = parseAmtMan(selectedRow.avgSales);
+          let isEstimatedFromUnit = false;
+          if (annualManwon === 0) {
+            const unitMan = parseAmtMan(selectedRow.areaUnitAvgSales);
+            if (unitMan > 0) {
+              annualManwon = unitMan * 10; // 10평(약 33㎡) 기준 환산
+              isEstimatedFromUnit = true;
+            }
           }
-        }
-        const monthlyManwon = Math.round(annualManwon / 12);
+          const monthlyManwon = Math.round(annualManwon / 12);
 
-        state.ftcMonthlyRev = monthlyManwon > 0 ? monthlyManwon : null;
-        ftcKpi.textContent = monthlyManwon > 0 ? monthlyManwon.toLocaleString() : '-';
-        ftcMeta.textContent = `${data.yr}년 ${firstValid.area} · ${firstValid.industry}${isEstimatedFromUnit ? ' (15평 환산)' : ''}`;
-        ftcStatus.textContent = `${data.yr}년 공정위 공식 가맹점 매출 통계 (${items.length}개 업종)${isEstimatedFromUnit ? ' · 3.3㎡당 매출 기준 15평 환산 적용' : ''}`;
+          state.ftcMonthlyRev = monthlyManwon > 0 ? monthlyManwon : null;
+          ftcKpi.textContent = monthlyManwon > 0 ? monthlyManwon.toLocaleString() : '-';
+          ftcMeta.textContent = `${data.yr}년 ${selectedRow.area} · ${selectedRow.industry}${isEstimatedFromUnit ? ' (10평 환산)' : ''}`;
+          ftcStatus.textContent = `${data.yr}년 공정위 공식 가맹점 매출 통계 (${items.length}개 업종 · 10평 환산) · 아래 목록을 클릭하면 바로 반영됩니다.`;
 
-        ftcBody.innerHTML = items.map((row) => {
-          const unitMan = parseAmtMan(row.areaUnitAvgSales);
-          let annMan = parseAmtMan(row.avgSales);
-          let estTag = '';
-          if (annMan === 0 && unitMan > 0) {
-            annMan = unitMan * 15;
-            estTag = ' <span class="text-[10px] text-slate-400">(15평 환산)</span>';
+          ftcBody.innerHTML = items.map((row, idx) => {
+            const unitMan = parseAmtMan(row.areaUnitAvgSales);
+            let annMan = parseAmtMan(row.avgSales);
+            let estTag = '';
+            if (annMan === 0 && unitMan > 0) {
+              annMan = unitMan * 10;
+              estTag = ' <span class="text-[10px] text-slate-400">(10평 환산)</span>';
+            }
+            const monMan = Math.round(annMan / 12);
+            const isSelected = row === selectedRow;
+            return `
+              <tr data-ftc-idx="${idx}" class="cursor-pointer transition ${isSelected ? 'bg-emerald-50/90 font-semibold' : 'hover:bg-slate-50'}">
+                <td class="py-2.5 px-3 text-center">
+                  <input type="radio" name="ftcRowSelect" ${isSelected ? 'checked' : ''} aria-label="${row.area} ${row.industry} 선택" class="w-4 h-4 accent-emerald-600 cursor-pointer" />
+                </td>
+                <td class="py-2.5 px-3 font-medium text-slate-800">${row.area}</td>
+                <td class="py-2.5 px-3 text-slate-700">
+                  <span>${row.industry}</span>
+                  ${isSelected ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-emerald-600 text-white">적용 중</span>' : ''}
+                </td>
+                <td class="py-2.5 px-3 font-semibold text-slate-900">${annMan.toLocaleString()}만 원${estTag}</td>
+                <td class="py-2.5 px-3 font-semibold text-emerald-700">${monMan.toLocaleString()}만 원/월</td>
+                <td class="py-2.5 px-3 text-slate-500">${unitMan > 0 ? unitMan.toLocaleString() + '만 원' : '-'}</td>
+              </tr>
+            `;
+          }).join('');
+
+          ftcBody.querySelectorAll('tr[data-ftc-idx]').forEach((tr) => {
+            tr.addEventListener('click', () => {
+              const idx = Number(tr.dataset.ftcIdx);
+              if (items[idx]) applyFtcSelection(items[idx], true);
+            });
+          });
+
+          updateBepCalculator();
+          if (notify && monthlyManwon > 0) {
+            showToast(`${selectedRow.area} · ${selectedRow.industry} (월 ${monthlyManwon.toLocaleString()}만 원) 기준을 반영했습니다.`);
           }
-          const monMan = Math.round(annMan / 12);
-          return `
-            <tr class="${row === firstValid ? 'bg-emerald-50/70' : 'hover:bg-slate-50'}">
-              <td class="py-2 px-3 font-medium text-slate-800">${row.area}</td>
-              <td class="py-2 px-3 text-slate-700">${row.industry}</td>
-              <td class="py-2 px-3 font-semibold text-slate-900">${annMan.toLocaleString()}만 원${estTag}</td>
-              <td class="py-2 px-3 font-semibold text-emerald-700">${monMan.toLocaleString()}만 원/월</td>
-              <td class="py-2 px-3 text-slate-500">${unitMan > 0 ? unitMan.toLocaleString() + '만 원' : '-'}</td>
-            </tr>
-          `;
-        }).join('');
-        updateBepCalculator();
+        };
+
+        applyFtcSelection(firstValid, false);
       } catch {
         state.ftcMonthlyRev = null;
         ftcKpi.textContent = '-';
