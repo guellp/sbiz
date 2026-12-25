@@ -154,6 +154,19 @@ async def fetch_stores(
         "stores": stores,
     }
 
+async def fetch_large_upjong():
+    if not SERVICE_KEY:
+        raise HTTPException(status_code=500, detail="DATA_GO_KR_KEY가 필요합니다.")
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        res = await client.get(
+            f"{BASE_URL}/largeUpjongList",
+            params={"serviceKey": SERVICE_KEY, "type": "json"},
+        )
+        res.raise_for_status()
+        items = extract_items(res.json())
+    return [{"code": i.get("indsLclsCd"), "name": i.get("indsLclsNm")} for i in items if i.get("indsLclsCd")]
+
+
 async def fetch_middle_upjong(inds_lcls_cd: str):
     if not SERVICE_KEY:
         raise HTTPException(status_code=500, detail="DATA_GO_KR_KEY가 필요합니다.")
@@ -501,6 +514,8 @@ async def vercel_dispatch(
     region: str | None = Query(None),
     stdg_cd: str | None = Query(None),
 ):
+    if action == "large":
+        return await fetch_large_upjong()
     if action == "middle" and inds_lcls_cd:
         return await fetch_middle_upjong(inds_lcls_cd)
     if action == "small" and inds_lcls_cd and inds_mcls_cd:
