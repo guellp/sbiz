@@ -99,6 +99,14 @@
             <option value="L1">🏢 업태: 부동산</option>
             <option value="M1">🔬 업태: 과학·기술</option>
             <option value="N1">🧹 업태: 시설관리·임대</option>
+            <optgroup label="── 비점포·B2B 전 업종 (국세청 기준) ──">
+              <option value="NTS:제조">🏭 업태: 제조업</option>
+              <option value="NTS:건설">🏗️ 업태: 건설업</option>
+              <option value="NTS:운수">🚚 업태: 운수·물류·택배</option>
+              <option value="NTS:도매">📦 업태: 도매·유통</option>
+              <option value="NTS:농림어업">🌾 업태: 농·임·어·축산업</option>
+              <option value="NTS:기타">💼 업태: 금융·전기·기타</option>
+            </optgroup>
           </select>
 
           <select id="mclsSelect" aria-label="중분류 업종 선택" class="px-3.5 py-1.5 text-xs sm:text-sm font-medium bg-slate-100/80 border border-slate-200/80 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 max-w-[185px]">
@@ -123,18 +131,6 @@
           <button id="exportCsvBtn" type="button" class="px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200/70 rounded-full transition">
             📥 CSV 내보내기
           </button>
-        </div>
-      </div>
-
-      <!-- 국세청 1,541개 전 업종 & 단순/기준경비율 검색 바 -->
-      <div class="relative flex flex-wrap items-center justify-between gap-2 bg-indigo-50/70 border border-indigo-200/70 rounded-2xl px-3 py-2 no-print">
-        <div class="flex items-center gap-2 flex-wrap flex-1 min-w-[240px] relative">
-          <span class="text-[11px] font-extrabold text-indigo-800 whitespace-nowrap">🏛️ 전 업종(1,541) 검색</span>
-          <input id="ntsSearchInput" type="text" placeholder="국세청 업종명·6자리 코드 검색 (예: 택배, 제조, 인테리어, 카페)" class="flex-1 min-w-[180px] px-3 py-1 text-xs bg-white border border-indigo-200 rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-500" autocomplete="off" />
-          <div id="ntsDropdown" class="hidden absolute left-0 right-0 top-full mt-1 max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-2xl shadow-xl z-40 divide-y divide-slate-100 text-xs"></div>
-        </div>
-        <div id="ntsSelectedBadge" class="text-[11px] text-slate-600 font-medium whitespace-nowrap">
-          <span id="ntsCountText">국세청 경비율 로딩 중...</span>
         </div>
       </div>
     </div>
@@ -650,10 +646,12 @@
     map.on('click', (e) => {
       state.centerLat = Number(e.latlng.lat.toFixed(6));
       state.centerLng = Number(e.latlng.lng.toFixed(6));
-      window.addEventListener('beforeprint', () => { map.invalidateSize(); });
-    window.addEventListener('afterprint', () => { map.invalidateSize(); });
-    fetchAllLocationData();
+      map.panTo([state.centerLat, state.centerLng]);
+      fetchAllLocationData();
+      showToast('선택한 지도 위치의 상권을 조회합니다.');
     });
+    window.addEventListener('beforeprint', () => { map.invalidateSize(); });
+    window.addEventListener('afterprint', () => { map.invalidateSize(); });
 
     let subCategoryChart = null;
     let brandTopChart = null;
@@ -1148,7 +1146,8 @@
         color: '#4f46e5',
         weight: 1.5,
         fillColor: '#6366f1',
-        fillOpacity: 0.12
+        fillOpacity: 0.12,
+        interactive: false
       }).addTo(map);
 
       centerMarker = L.circleMarker([state.centerLat, state.centerLng], {
@@ -1156,7 +1155,8 @@
         color: '#ffffff',
         weight: 3,
         fillColor: '#ef4444',
-        fillOpacity: 1
+        fillOpacity: 1,
+        interactive: false
       }).addTo(map).bindPopup(`<strong>분석 중심</strong><br/>반경 ${state.radius}m`);
     }
 
@@ -1545,23 +1545,42 @@
 
     document.getElementById('lclsSelect').addEventListener('change', (e) => {
       state.lclsCd = e.target.value;
+      state.mclsCd = '';
+      state.sclsCd = '';
+      if (state.lclsCd.startsWith('NTS:')) {
+        window.__selectNtsLargeCategory?.(state.lclsCd);
+        return;
+      }
+      state.ntsSelected = null;
+      state.ntsVatSelected = null;
       const bench = LCLS_BENCHMARKS[state.lclsCd] || LCLS_BENCHMARKS[''];
       document.getElementById('inputCogs').value = bench.cogs;
       document.getElementById('inputTicket').value = bench.ticket;
       populateMiddleSelect(state.lclsCd);
+      window.__autoMatchNtsForSbiz?.(document.getElementById('lclsSelect').selectedOptions[0]?.textContent || '');
       fetchFtcSales();
       fetchCompetitors();
     });
 
     document.getElementById('mclsSelect').addEventListener('change', (e) => {
       state.mclsCd = e.target.value;
+      if (state.lclsCd.startsWith('NTS:')) {
+        window.__selectNtsMiddleCategory?.(state.lclsCd, state.mclsCd);
+        return;
+      }
       populateSmallSelect(state.lclsCd, state.mclsCd);
+      window.__autoMatchNtsForSbiz?.(document.getElementById('mclsSelect').selectedOptions[0]?.textContent || '');
       fetchFtcSales();
       fetchCompetitors();
     });
 
     document.getElementById('sclsSelect').addEventListener('change', (e) => {
       state.sclsCd = e.target.value;
+      if (state.lclsCd.startsWith('NTS:')) {
+        window.__selectNtsSmallCategory?.(state.sclsCd);
+        return;
+      }
+      window.__autoMatchNtsForSbiz?.(document.getElementById('sclsSelect').selectedOptions[0]?.textContent || '');
       fetchFtcSales();
       fetchCompetitors();
     });
@@ -1648,29 +1667,8 @@
     populateMiddleSelect('I2', 'I212');
     fetchAllLocationData();
 
-    // === 전 업종 (상권 10대 대분류 동기화 + 국세청 1,541개 업종 검색) ===
-    (async function initFullIndustries() {
-      // 1. 상권 대분류 API 동기화 (10개 전체)
-      try {
-        const res = await fetch('/api/upjong?action=large');
-        const list = await res.json();
-        if (Array.isArray(list) && list.length > 0) {
-          const sel = document.getElementById('lclsSelect');
-          const cur = sel.value;
-          const existing = new Set(Array.from(sel.options).map(o => o.value));
-          list.forEach(item => {
-            if (item.code && !existing.has(item.code)) {
-              const opt = document.createElement('option');
-              opt.value = item.code;
-              opt.textContent = `📌 업태: ${item.name}`;
-              sel.appendChild(opt);
-            }
-          });
-          sel.value = cur;
-        }
-      } catch {}
-
-      // 2. 국세청 1,541개 전 업종 & 2025 부가세 업태별 평균매출 로드
+    // === 전 업종 통합 엔진 (상권 10대 업종 + 국세청 1,541개 전 업종을 기존 3단 드롭다운에 통합) ===
+    (async function initUnifiedIndustries() {
       let ntsList = [];
       let ntsVatMap = {};
       const LCLS_TO_NTS_VAT = {
@@ -1696,7 +1694,92 @@
         return ntsVatMap[name] || null;
       };
 
-      const badge = document.getElementById('ntsSelectedBadge');
+      function getNtsItemsForGroup(groupKey) {
+        const cat = groupKey.replace('NTS:', '');
+        if (cat === '농림어업') return ntsList.filter(i => ['농업', '축산', '임업', '어업'].includes(i.category));
+        if (cat === '기타') return ntsList.filter(i => !['제조', '건설', '운수', '도매', '소매', '음식', '숙박', '부동산', '농업', '축산', '임업', '어업'].includes(i.category));
+        return ntsList.filter(i => i.category === cat);
+      }
+
+      function applyNtsItemToBep(item, isB2B) {
+        if (!item) return;
+        state.ntsSelected = item;
+        if (item.simpleRate != null && item.simpleRate > 0) {
+          const estCogs = Math.min(88, Math.max(12, Math.round(item.simpleRate * 0.55)));
+          const cogsEl = document.getElementById('inputCogs');
+          if (cogsEl) cogsEl.value = estCogs;
+        }
+        const vatName = mapNtsCatToVatName(item.category);
+        const vatInfo = ntsVatMap[vatName] || null;
+        if (isB2B && vatInfo) {
+          state.ntsVatSelected = vatInfo;
+          state.ftcMonthlyRev = vatInfo.monthlyRevMan;
+          document.getElementById('kpiFtcSales').textContent = `${vatInfo.monthlyRevMan.toLocaleString()}만원`;
+          document.getElementById('kpiFtcMeta').textContent = `국세청 2025 부가세 실신고 (${vatInfo.name})`;
+          document.getElementById('ftcStatusText').textContent = `비점포·B2B 업종 — 국세청 [${vatInfo.name}] 평균 연매출 ${vatInfo.annualRevMan.toLocaleString()}만 원`;
+          document.getElementById('ftcTableBody').innerHTML = `<tr><td colspan="6" class="py-5 text-center text-slate-600">비점포·B2B 업종(<strong>${item.fullName}</strong>)으로, <strong>국세청 2025년 부가가치세 신고 현황(${vatInfo.name})</strong> 월평균 <strong>${vatInfo.monthlyRevMan.toLocaleString()}만 원</strong>(단순경비율 ${item.simpleRate ?? '-'}%)을 적용했습니다.</td></tr>`;
+        }
+        updateBepCalculator();
+      }
+
+      window.__selectNtsLargeCategory = (groupKey) => {
+        const items = getNtsItemsForGroup(groupKey);
+        const mSel = document.getElementById('mclsSelect');
+        const sSel = document.getElementById('sclsSelect');
+        // 중분류: 업종명 첫 단어 또는 2자리 코드 그룹으로 묶기
+        const groups = {};
+        items.forEach(i => {
+          const gKey = i.code.slice(0, 3);
+          const gLabel = i.name.split(/[,/·\s]/)[0] || i.category;
+          if (!groups[gKey]) groups[gKey] = `${gLabel} (${gKey}*)`;
+        });
+        mSel.innerHTML = '<option value="">중분류 전체 (국세청)</option>' +
+          Object.entries(groups).map(([k, label]) => `<option value="${k}">${label}</option>`).join('');
+        sSel.innerHTML = '<option value="">세부 업종 전체 (국세청)</option>' +
+          items.slice(0, 120).map(i => `<option value="${i.code}">${i.name}</option>`).join('');
+
+        if (items[0]) {
+          applyNtsItemToBep(items[0], true);
+          showToast(`[${groupKey.replace('NTS:', '')}] 국세청 실신고 매출·단순경비율(${items[0].simpleRate}%) 반영`);
+        }
+      };
+
+      window.__selectNtsMiddleCategory = (groupKey, mPrefix) => {
+        const items = getNtsItemsForGroup(groupKey).filter(i => !mPrefix || i.code.startsWith(mPrefix));
+        const sSel = document.getElementById('sclsSelect');
+        sSel.innerHTML = '<option value="">세부 업종 전체 (국세청)</option>' +
+          items.map(i => `<option value="${i.code}">${i.name}</option>`).join('');
+        if (items[0]) applyNtsItemToBep(items[0], true);
+      };
+
+      window.__selectNtsSmallCategory = (code) => {
+        const item = ntsList.find(i => i.code === code);
+        if (item) {
+          applyNtsItemToBep(item, true);
+          showToast(`[${item.name}] 단순경비율 ${item.simpleRate ?? '-'}% BEP 반영`);
+        }
+      };
+
+      window.__autoMatchNtsForSbiz = (keywordText) => {
+        if (!ntsList.length || !keywordText) return;
+        const clean = keywordText.replace(/^[^\w가-힣]+/, '').replace(/업태:\s*/, '').trim();
+        const tokens = clean.split(/[/·\s,()]+/).filter(t => t.length >= 2);
+        let matched = null;
+        for (const t of tokens) {
+          matched = ntsList.find(i => i.name.includes(t));
+          if (matched) break;
+        }
+        if (matched) {
+          state.ntsSelected = matched;
+          if (matched.simpleRate != null && matched.simpleRate > 0) {
+            const estCogs = Math.min(88, Math.max(12, Math.round(matched.simpleRate * 0.55)));
+            const cogsEl = document.getElementById('inputCogs');
+            if (cogsEl) cogsEl.value = estCogs;
+          }
+          updateBepCalculator();
+        }
+      };
+
       try {
         const [rateRes, vatRes] = await Promise.all([
           fetch('/data/nts_expense_rates.json'),
@@ -1708,96 +1791,8 @@
           const vatData = await vatRes.json();
           (vatData.items || []).forEach(v => { ntsVatMap[v.name] = v; });
         }
-        document.getElementById('ntsCountText').textContent = `${ntsList.length.toLocaleString()}개 업종 · 국세청 매출/경비율 준비 완료`;
-      } catch {
-        document.getElementById('ntsCountText').textContent = '국세청 업종 데이터 로드 실패';
-      }
-
-      function mapNtsToSbizLcls(cat) {
-        if (!cat) return null;
-        if (cat.includes('음식')) return 'I2';
-        if (cat.includes('소매') || cat.includes('도매')) return 'G2';
-        if (cat.includes('숙박')) return 'I1';
-        if (cat.includes('부동산')) return 'L1';
-        if (cat.includes('보건')) return 'Q1';
-        if (cat.includes('교육')) return 'P1';
-        if (cat.includes('오락') || cat.includes('스포츠') || cat.includes('예술')) return 'R1';
-        if (cat.includes('전문') || cat.includes('과학') || cat.includes('기술') || cat.includes('정보')) return 'M1';
-        if (cat.includes('임대') || cat.includes('사업지원')) return 'N1';
-        if (cat.includes('서비스')) return 'S2';
-        return null; // 제조, 건설, 운수, 농업 등 비점포/B2B 업종
-      }
-
-      const input = document.getElementById('ntsSearchInput');
-      const dd = document.getElementById('ntsDropdown');
-
-      input.addEventListener('input', (e) => {
-        const kw = e.target.value.trim().toLowerCase();
-        if (!kw || ntsList.length === 0) {
-          dd.classList.add('hidden');
-          return;
-        }
-        const matches = ntsList.filter(i => i.code.includes(kw) || i.fullName.toLowerCase().includes(kw)).slice(0, 30);
-        if (matches.length === 0) {
-          dd.innerHTML = '<div class="px-3 py-2 text-slate-400">일치하는 업종이 없습니다.</div>';
-        } else {
-          dd.innerHTML = matches.map((m, idx) => `
-            <button type="button" data-nts-idx="${idx}" class="w-full text-left px-3 py-2 hover:bg-indigo-50 flex items-center justify-between gap-2">
-              <span><strong class="text-indigo-700">${m.code}</strong> ${m.fullName}</span>
-              <span class="text-[11px] text-slate-500 whitespace-nowrap">단순 ${m.simpleRate ?? '-'}% / 기준 ${m.standardRate ?? '-'}%</span>
-            </button>
-          `).join('');
-          dd.querySelectorAll('button[data-nts-idx]').forEach((btn, idx) => {
-            btn.addEventListener('click', () => {
-              const item = matches[idx];
-              state.ntsSelected = item;
-              input.value = `[${item.code}] ${item.fullName}`;
-              dd.classList.add('hidden');
-              badge.innerHTML = `<span class="text-indigo-900 font-bold">[${item.code}] ${item.name}</span> · <span class="text-emerald-700 font-extrabold">단순경비율 ${item.simpleRate ?? '-'}% / 기준 ${item.standardRate ?? '-'}%</span>`;
-
-              if (item.simpleRate != null && item.simpleRate > 0) {
-                const estCogs = Math.min(88, Math.max(12, Math.round(item.simpleRate * 0.55)));
-                const cogsEl = document.getElementById('inputCogs');
-                if (cogsEl) cogsEl.value = estCogs;
-              }
-
-              const vatName = mapNtsCatToVatName(item.category);
-              const vatInfo = ntsVatMap[vatName] || null;
-              state.ntsVatSelected = vatInfo;
-
-              const sbizLcls = mapNtsToSbizLcls(item.category);
-              if (sbizLcls) {
-                const sel = document.getElementById('lclsSelect');
-                sel.value = sbizLcls;
-                state.lclsCd = sbizLcls;
-                state.mclsCd = '';
-                state.sclsCd = '';
-                populateMiddleSelect(sbizLcls);
-                fetchFtcSales();
-                fetchCompetitors();
-                updateBepCalculator();
-                showToast(`[${item.name}] 상권 업태 연동 · 단순경비율 ${item.simpleRate}% BEP 실반영 완료`);
-              } else {
-                if (vatInfo) {
-                  state.ftcMonthlyRev = vatInfo.monthlyRevMan;
-                  document.getElementById('kpiFtcSales').textContent = `${vatInfo.monthlyRevMan.toLocaleString()}만원`;
-                  document.getElementById('kpiFtcMeta').textContent = `국세청 2025 부가세 실신고 (${vatInfo.name})`;
-                  document.getElementById('ftcStatusText').textContent = `비점포·B2B 업종 — 국세청 [${vatInfo.name}] 평균 연매출 ${vatInfo.annualRevMan.toLocaleString()}만 원`;
-                }
-                updateBepCalculator();
-                showToast(`[${item.name}] 단순경비율 ${item.simpleRate}% · 국세청 월평균 ${vatInfo ? vatInfo.monthlyRevMan.toLocaleString() + '만' : '-'} BEP 실반영 완료`);
-              }
-            });
-          });
-        }
-        dd.classList.remove('hidden');
-      });
-
-      document.addEventListener('click', (e) => {
-        if (!e.target.closest('#ntsSearchInput') && !e.target.closest('#ntsDropdown')) {
-          dd.classList.add('hidden');
-        }
-      });
+        window.__autoMatchNtsForSbiz('카페');
+      } catch {}
     })();
   </script>
 </body>
