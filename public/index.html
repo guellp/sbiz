@@ -784,11 +784,21 @@
         state.ftcRows = items;
 
         if (items.length === 0) {
-          state.ftcMonthlyRev = null;
-          ftcKpi.textContent = '-';
-          ftcMeta.textContent = '공정위 API 활용신청 후 표시됩니다';
-          ftcStatus.textContent = data.message || '공정거래위원회 API 데이터를 불러오지 못했습니다.';
-          ftcBody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">공공데이터포털에서 공정위 가맹정보 API 활용신청을 완료하시면 실제 지역·업종별 평균 매출액이 표시됩니다.</td></tr>`;
+          // 공정위 미제공 업종/데이터 없음 시 국세청 2025년 부가세 실신고 평균매출로 Fallback
+          const ntsVat = window.__getNtsVatFallback?.(state.lclsCd);
+          if (ntsVat) {
+            state.ftcMonthlyRev = ntsVat.monthlyRevMan;
+            ftcKpi.textContent = `${ntsVat.monthlyRevMan.toLocaleString()}만원`;
+            ftcMeta.textContent = `국세청 2025 부가세 실신고 평균 (${ntsVat.name})`;
+            ftcStatus.textContent = `공정위 미제공 업종 — 국세청 2025년 귀속 [${ntsVat.name}] 평균 연매출 ${ntsVat.annualRevMan.toLocaleString()}만 원 기준`;
+            ftcBody.innerHTML = `<tr><td colspan="6" class="py-5 text-center text-slate-600">공정위 가맹 통계 미제공 업종으로, <strong>국세청 2025년 부가가치세 신고 현황(${ntsVat.name})</strong> 기준 월평균 <strong>${ntsVat.monthlyRevMan.toLocaleString()}만 원</strong>(연 ${ntsVat.annualRevMan.toLocaleString()}만 원)을 적용했습니다.</td></tr>`;
+          } else {
+            state.ftcMonthlyRev = null;
+            ftcKpi.textContent = '-';
+            ftcMeta.textContent = '공정위 API 활용신청 후 표시됩니다';
+            ftcStatus.textContent = data.message || '공정거래위원회 API 데이터를 불러오지 못했습니다.';
+            ftcBody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">공공데이터포털에서 공정위 가맹정보 API 활용신청을 완료하시면 실제 지역·업종별 평균 매출액이 표시됩니다.</td></tr>`;
+          }
           updateBepCalculator();
           return;
         }
@@ -1636,14 +1646,45 @@
         }
       } catch {}
 
-      // 2. 국세청 1,541개 전 업종 로드
+      // 2. 국세청 1,541개 전 업종 & 2025 부가세 업태별 평균매출 로드
       let ntsList = [];
+      let ntsVatMap = {};
+      const LCLS_TO_NTS_VAT = {
+        I2: '음식업', G2: '소매업', S2: '서비스업', P1: '서비스업', Q1: '서비스업',
+        R1: '서비스업', I1: '숙박업', L1: '부동산임대업', M1: '대리·중개·도급업', N1: '서비스업'
+      };
+      function mapNtsCatToVatName(cat) {
+        if (!cat) return '서비스업';
+        if (cat.includes('제조')) return '제조업';
+        if (cat.includes('건설')) return '건설업';
+        if (cat.includes('운수')) return '운수·창고·통신업';
+        if (cat.includes('도매')) return '도매업';
+        if (cat.includes('소매')) return '소매업';
+        if (cat.includes('음식')) return '음식업';
+        if (cat.includes('숙박')) return '숙박업';
+        if (cat.includes('부동산')) return '부동산임대업';
+        if (cat.includes('농업') || cat.includes('축산') || cat.includes('임업') || cat.includes('어업')) return '농·임·어업';
+        if (cat.includes('광업')) return '광업';
+        return '서비스업';
+      }
+      window.__getNtsVatFallback = (lclsCd) => {
+        const name = LCLS_TO_NTS_VAT[lclsCd] || '서비스업';
+        return ntsVatMap[name] || null;
+      };
+
       const badge = document.getElementById('ntsSelectedBadge');
       try {
-        const res = await fetch('/data/nts_expense_rates.json');
-        const data = await res.json();
+        const [rateRes, vatRes] = await Promise.all([
+          fetch('/data/nts_expense_rates.json'),
+          fetch('/data/nts_vat_sales_by_industry.json').catch(() => null)
+        ]);
+        const data = await rateRes.json();
         ntsList = data.items || [];
-        document.getElementById('ntsCountText').textContent = `${ntsList.length.toLocaleString()}개 업종 · 단순/기준경비율 준비 완료`;
+        if (vatRes && vatRes.ok) {
+          const vatData = await vatRes.json();
+          (vatData.items || []).forEach(v => { ntsVatMap[v.name] = v; });
+        }
+        document.getElementById('ntsCountText').textContent = `${ntsList.length.toLocaleString()}개 업종 · 국세청 매출/경비율 준비 완료`;
       } catch {
         document.getElementById('ntsCountText').textContent = '국세청 업종 데이터 로드 실패';
       }
@@ -1710,7 +1751,16 @@
                 fetchCompetitors();
                 showToast(`[${item.name}] 상권 업태 연동 · 단순경비율 ${item.simpleRate}% 반영`);
               } else {
-                showToast(`[${item.name}] 비점포·B2B 업종 (단순경비율 ${item.simpleRate}% · 기준 ${item.standardRate}%)`);
+                const vatName = mapNtsCatToVatName(item.category);
+                const vatInfo = ntsVatMap[vatName];
+                if (vatInfo) {
+                  state.ftcMonthlyRev = vatInfo.monthlyRevMan;
+                  document.getElementById('kpiFtcSales').textContent = `${vatInfo.monthlyRevMan.toLocaleString()}만원`;
+                  document.getElementById('kpiFtcMeta').textContent = `국세청 2025 부가세 실신고 (${vatInfo.name})`;
+                  document.getElementById('ftcStatusText').textContent = `비점포·B2B 업종 — 국세청 [${vatInfo.name}] 평균 연매출 ${vatInfo.annualRevMan.toLocaleString()}만 원`;
+                  updateBepCalculator();
+                }
+                showToast(`[${item.name}] 비점포·B2B 업종 (단순경비율 ${item.simpleRate}% · 국세청 월평균 ${vatInfo ? vatInfo.monthlyRevMan.toLocaleString() + '만' : '-'})`);
               }
             });
           });

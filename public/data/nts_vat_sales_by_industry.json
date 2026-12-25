@@ -1,0 +1,105 @@
+{
+  "source": "국세청 국세통계(KOSIS) 2025년 귀속 일반사업자 업태별 부가가치세 신고 현황",
+  "updatedAt": "2026-08-10",
+  "count": 14,
+  "items": [
+    {
+      "name": "농·임·어업",
+      "avgCount": 4000,
+      "totalRevMil": 264543,
+      "annualRevMan": 6614,
+      "monthlyRevMan": 551
+    },
+    {
+      "name": "광업",
+      "avgCount": 319,
+      "totalRevMil": 76637,
+      "annualRevMan": 24024,
+      "monthlyRevMan": 2002
+    },
+    {
+      "name": "제조업",
+      "avgCount": 367881,
+      "totalRevMil": 135784248,
+      "annualRevMan": 36910,
+      "monthlyRevMan": 3076
+    },
+    {
+      "name": "전기·가스·수도업",
+      "avgCount": 172428,
+      "totalRevMil": 3728666,
+      "annualRevMan": 2162,
+      "monthlyRevMan": 180
+    },
+    {
+      "name": "도매업",
+      "avgCount": 420573,
+      "totalRevMil": 137514730,
+      "annualRevMan": 32697,
+      "monthlyRevMan": 2725
+    },
+    {
+      "name": "소매업",
+      "avgCount": 576617,
+      "totalRevMil": 135352524,
+      "annualRevMan": 23474,
+      "monthlyRevMan": 1956
+    },
+    {
+      "name": "부동산매매업",
+      "avgCount": 20813,
+      "totalRevMil": 2020442,
+      "annualRevMan": 9708,
+      "monthlyRevMan": 809
+    },
+    {
+      "name": "건설업",
+      "avgCount": 431423,
+      "totalRevMil": 63972061,
+      "annualRevMan": 14828,
+      "monthlyRevMan": 1236
+    },
+    {
+      "name": "음식업",
+      "avgCount": 531623,
+      "totalRevMil": 145736648,
+      "annualRevMan": 27414,
+      "monthlyRevMan": 2285
+    },
+    {
+      "name": "숙박업",
+      "avgCount": 35259,
+      "totalRevMil": 5337501,
+      "annualRevMan": 15138,
+      "monthlyRevMan": 1262
+    },
+    {
+      "name": "운수·창고·통신업",
+      "avgCount": 325941,
+      "totalRevMil": 32622465,
+      "annualRevMan": 10009,
+      "monthlyRevMan": 834
+    },
+    {
+      "name": "부동산임대업",
+      "avgCount": 1217130,
+      "totalRevMil": 47931611,
+      "annualRevMan": 3938,
+      "monthlyRevMan": 328
+    },
+    {
+      "name": "대리·중개·도급업",
+      "avgCount": 237844,
+      "totalRevMil": 26757456,
+      "annualRevMan": 11250,
+      "monthlyRevMan": 938
+    },
+    {
+      "name": "서비스업",
+      "avgCount": 682330,
+      "totalRevMil": 85187055,
+      "annualRevMan": 12485,
+      "monthlyRevMan": 1040
+    }
+  ]
+}
