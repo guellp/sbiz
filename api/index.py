@@ -614,7 +614,17 @@ async def _fetch_bizinfo_notices(client: httpx.AsyncClient, keyword: str):
         return {"items": [], "note": str(e)}
 
 
+_INSIGHT_CACHE: dict[str, tuple[float, dict]] = {}
+_INSIGHT_TTL_SEC = 21600  # 6시간 캐시
+
+
 async def fetch_industry_insight(lcls_cd: str | None, keyword: str | None):
+    cache_key = f"{lcls_cd or ''}|{keyword or ''}"
+    now_ts = datetime.now().timestamp()
+    cached = _INSIGHT_CACHE.get(cache_key)
+    if cached and (now_ts - cached[0]) < _INSIGHT_TTL_SEC:
+        return cached[1]
+
     cfg = ECOS_INDUSTRY_MAP.get(lcls_cd or "", ECOS_INDUSTRY_MAP["NTS:기타"])
     now = datetime.now()
     y = now.year
@@ -675,7 +685,7 @@ async def fetch_industry_insight(lcls_cd: str | None, keyword: str | None):
     bsi_actual = bsi_act_series[-1] if bsi_act_series else None
     bsi_outlook = bsi_out_series[-1] if bsi_out_series else None
 
-    return {
+    result = {
         "industryLabel": cfg["label"],
         "hasEcosKey": bool(ECOS_API_KEY),
         "hasKosisKey": bool(KOSIS_API_KEY),
@@ -700,6 +710,8 @@ async def fetch_industry_insight(lcls_cd: str | None, keyword: str | None):
         },
         "policies": bizinfo,
     }
+    _INSIGHT_CACHE[cache_key] = (now_ts, result)
+    return result
 
 
 @app.get("/{full_path:path}")
