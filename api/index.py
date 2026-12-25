@@ -524,24 +524,37 @@ ECOS_INDUSTRY_MAP = {
 }
 
 
-async def _fetch_ecos_latest(client: httpx.AsyncClient, stat_code: str, cycle: str, start_t: str, end_t: str, item1: str, item2: str, item3: str = ""):
+async def _fetch_ecos_series(client: httpx.AsyncClient, stat_code: str, cycle: str, start_t: str, end_t: str, item1: str, item2: str, item3: str = ""):
     if not ECOS_API_KEY:
-        return None
+        return []
     parts = [stat_code, cycle, start_t, end_t, item1, item2]
     if item3:
         parts.append(item3)
-    url = f"https://ecos.bok.or.kr/api/StatisticSearch/{ECOS_API_KEY}/json/kr/1/20/" + "/".join(parts)
+    url = f"https://ecos.bok.or.kr/api/StatisticSearch/{ECOS_API_KEY}/json/kr/1/30/" + "/".join(parts)
     try:
         res = await client.get(url)
         if res.status_code != 200:
-            return None
+            return []
         rows = (res.json().get("StatisticSearch") or {}).get("row") or []
-        if not rows:
-            return None
-        valid = [r for r in rows if r.get("DATA_VALUE") not in (None, "", "-")]
-        return valid[-1] if valid else None
+        out = []
+        for r in rows:
+            v = r.get("DATA_VALUE")
+            if v not in (None, "", "-"):
+                try:
+                    out.append({"time": r.get("TIME"), "value": float(v)})
+                except Exception:
+                    pass
+        return out
     except Exception:
+        return []
+
+
+async def _fetch_ecos_latest(client: httpx.AsyncClient, stat_code: str, cycle: str, start_t: str, end_t: str, item1: str, item2: str, item3: str = ""):
+    rows = await _fetch_ecos_series(client, stat_code, cycle, start_t, end_t, item1, item2, item3)
+    if not rows:
         return None
+    last = rows[-1]
+    return {"TIME": last["time"], "DATA_VALUE": str(last["value"])}
 
 
 async def _fetch_ecos_fin(client: httpx.AsyncClient, stat_code: str, q_start: str, q_end: str, fin_code: str, item3: str):
@@ -608,9 +621,34 @@ async def fetch_industry_insight(lcls_cd: str | None, keyword: str | None):
     biz_kw = (keyword or cfg["bizKeyword"]).strip()
 
     async with httpx.AsyncClient(timeout=12.0) as client:
-        bsi_actual, bsi_outlook, growth, op_margin, debt_ratio, borrow_dep, icr, bizinfo = await asyncio.gather(
-            _fetch_ecos_latest(client, "512Y007", "M", m_start, m_end, "AA", bsi_code),
-            _fetch_ecos_latest(client, "512Y008", "M", m_start, m_end, "BA", bsi_code),
+        (
+            bsi_act_series,
+            bsi_out_series,
+            sales_act,
+            sales_out,
+            profit_act,
+            profit_out,
+            fund_act,
+            fund_out,
+            labor_act,
+            labor_out,
+            growth,
+            op_margin,
+            debt_ratio,
+            borrow_dep,
+            icr,
+            bizinfo,
+        ) = await asyncio.gather(
+            _fetch_ecos_series(client, "512Y007", "M", m_start, m_end, "AA", bsi_code),
+            _fetch_ecos_series(client, "512Y008", "M", m_start, m_end, "BA", bsi_code),
+            _fetch_ecos_latest(client, "512Y007", "M", m_start, m_end, "AB", bsi_code),
+            _fetch_ecos_latest(client, "512Y008", "M", m_start, m_end, "BB", bsi_code),
+            _fetch_ecos_latest(client, "512Y007", "M", m_start, m_end, "AE", bsi_code),
+            _fetch_ecos_latest(client, "512Y008", "M", m_start, m_end, "BE", bsi_code),
+            _fetch_ecos_latest(client, "512Y007", "M", m_start, m_end, "AO", bsi_code),
+            _fetch_ecos_latest(client, "512Y008", "M", m_start, m_end, "BO", bsi_code),
+            _fetch_ecos_latest(client, "512Y007", "M", m_start, m_end, "AJ", bsi_code),
+            _fetch_ecos_latest(client, "512Y008", "M", m_start, m_end, "BJ", bsi_code),
             _fetch_ecos_fin(client, "502Y001", q_start, q_end, fin_code, "2000"),
             _fetch_ecos_fin(client, "502Y002", q_start, q_end, fin_code, "3000"),
             _fetch_ecos_fin(client, "502Y003", q_start, q_end, fin_code, "2000"),
@@ -627,13 +665,24 @@ async def fetch_industry_insight(lcls_cd: str | None, keyword: str | None):
         except Exception:
             return None
 
+    bsi_actual = bsi_act_series[-1] if bsi_act_series else None
+    bsi_outlook = bsi_out_series[-1] if bsi_out_series else None
+
     return {
         "industryLabel": cfg["label"],
         "hasEcosKey": bool(ECOS_API_KEY),
         "hasKosisKey": bool(KOSIS_API_KEY),
         "bsi": {
-            "actual": val_obj(bsi_actual),
-            "outlook": val_obj(bsi_outlook),
+            "actual": bsi_actual,
+            "outlook": bsi_outlook,
+            "actualSeries": bsi_act_series[-12:],
+            "outlookSeries": bsi_out_series[-12:],
+            "sub": {
+                "sales": {"actual": val_obj(sales_act), "outlook": val_obj(sales_out)},
+                "profitability": {"actual": val_obj(profit_act), "outlook": val_obj(profit_out)},
+                "funding": {"actual": val_obj(fund_act), "outlook": val_obj(fund_out)},
+                "labor": {"actual": val_obj(labor_act), "outlook": val_obj(labor_out)},
+            },
         },
         "financials": {
             "salesGrowth": val_obj(growth),

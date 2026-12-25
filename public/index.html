@@ -356,6 +356,26 @@
               </div>
             </div>
 
+            <!-- 과거 추이 차트 & 세부 체감경기 방향성 (한국은행 ECOS) -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div class="md:col-span-7 bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <h4 class="text-xs font-extrabold text-slate-800">📉 과거~향후 업황 BSI 추이 (실적 vs 전망)</h4>
+                  <span id="ecosTrendDeltaBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">분석 중</span>
+                </div>
+                <div class="relative h-44">
+                  <canvas id="ecosBsiTrendChart"></canvas>
+                </div>
+                <p id="ecosTrendComment" class="text-[11px] text-slate-600 leading-relaxed"></p>
+              </div>
+              <div class="md:col-span-5 bg-white rounded-2xl p-3.5 border border-slate-200/80 space-y-2.5">
+                <h4 class="text-xs font-extrabold text-slate-800">🧭 세부 체감경기 (실적 → 다음달 전망)</h4>
+                <div id="ecosSubBsiGrid" class="space-y-2 text-xs">
+                  <div class="text-slate-400 text-[11px]">데이터 조회 중...</div>
+                </div>
+              </div>
+            </div>
+
             <div class="border border-slate-200 rounded-2xl overflow-hidden">
               <div class="bg-slate-50 px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between">
                 <h4 class="text-xs font-extrabold text-slate-800">🏛️ 국세청 2025년 귀속 전 업태 실신고 매출·사업자 현황 비교</h4>
@@ -1898,6 +1918,82 @@
           document.getElementById('ecosDebtTime').textContent = fin.debtRatio ? `(${fin.debtRatio.time})` : '';
           document.getElementById('ecosIcrVal').textContent = fin.interestCoverage ? `${fin.interestCoverage.value}%` : '-';
           document.getElementById('ecosIcrTime').textContent = fin.interestCoverage ? `(${fin.interestCoverage.time})` : '';
+
+          // 과거~향후 업황 BSI 시계열 차트 & 방향성 분석
+          const actSeries = ins?.bsi?.actualSeries || [];
+          const outSeries = ins?.bsi?.outlookSeries || [];
+          const labels = Array.from(new Set([...actSeries.map(d => d.time), ...outSeries.map(d => d.time)])).sort();
+          const actMap = Object.fromEntries(actSeries.map(d => [d.time, d.value]));
+          const outMap = Object.fromEntries(outSeries.map(d => [d.time, d.value]));
+
+          if (labels.length > 0 && window.Chart) {
+            const ctx = document.getElementById('ecosBsiTrendChart');
+            if (window._ecosTrendChart) window._ecosTrendChart.destroy();
+            window._ecosTrendChart = new Chart(ctx, {
+              type: 'line',
+              data: {
+                labels: labels.map(l => `${l.slice(2, 4)}.${l.slice(4, 6)}`),
+                datasets: [
+                  { label: '업황 실적', data: labels.map(l => actMap[l] ?? null), borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.1)', tension: 0.3, borderWidth: 2, pointRadius: 3 },
+                  { label: '업황 전망', data: labels.map(l => outMap[l] ?? null), borderColor: '#7c3aed', borderDash: [4, 4], tension: 0.3, borderWidth: 2, pointRadius: 2 }
+                ]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { labels: { boxWidth: 10, font: { size: 10 } } } },
+                scales: { y: { suggestedMin: 50, suggestedMax: 110, ticks: { font: { size: 10 } } }, x: { ticks: { font: { size: 10 } } } }
+              }
+            });
+          }
+
+          // 방향성 요약 코멘트
+          const prevAct = actSeries.length >= 2 ? actSeries[actSeries.length - 2] : null;
+          const curAct = actSeries.length >= 1 ? actSeries[actSeries.length - 1] : null;
+          const curOut = outSeries.length >= 1 ? outSeries[outSeries.length - 1] : null;
+          const delta = (curAct && prevAct) ? (curAct.value - prevAct.value) : 0;
+          const outDelta = (curOut && curAct) ? (curOut.value - curAct.value) : 0;
+          const deltaBadge = document.getElementById('ecosTrendDeltaBadge');
+          if (deltaBadge && curAct) {
+            deltaBadge.textContent = `전월 대비 ${delta >= 0 ? '+' : ''}${delta.toFixed(0)}p · 전망 ${outDelta >= 0 ? '▲' : '▼'}${Math.abs(outDelta).toFixed(0)}p`;
+          }
+          const commentEl = document.getElementById('ecosTrendComment');
+          if (commentEl && curAct) {
+            const firstAct = actSeries[0];
+            const longDelta = firstAct ? curAct.value - firstAct.value : 0;
+            commentEl.textContent =
+              `최근 ${actSeries.length}개월간 업황은 ${firstAct?.value ?? '-'} → ${curAct.value}(${longDelta >= 0 ? '+' : ''}${longDelta.toFixed(0)}p) 흐름이며, ` +
+              `다음 달 전망(${curOut?.value ?? '-'})은 ${outDelta > 0 ? '소폭 개선 기대' : outDelta < 0 ? '추가 둔화 우려' : '현 수준 보합'}입니다.`;
+          }
+
+          // 세부 체감경기 4대 지표 (매출·채산성·자금사정·인력사정)
+          const sub = ins?.bsi?.sub || {};
+          const subMeta = [
+            { key: 'sales', label: '매출 경기', icon: '📈' },
+            { key: 'profitability', label: '채산성(마진)', icon: '💹' },
+            { key: 'funding', label: '자금사정', icon: '💳' },
+            { key: 'labor', label: '인력사정', icon: '👥' }
+          ];
+          const subGrid = document.getElementById('ecosSubBsiGrid');
+          if (subGrid) {
+            subGrid.innerHTML = subMeta.map(m => {
+              const a = sub[m.key]?.actual?.value;
+              const o = sub[m.key]?.outlook?.value;
+              const diff = (a != null && o != null) ? (o - a) : 0;
+              const dirColor = diff > 0 ? 'text-emerald-600' : diff < 0 ? 'text-rose-600' : 'text-slate-500';
+              const arrow = diff > 0 ? `▲${diff}` : diff < 0 ? `▼${Math.abs(diff)}` : '→0';
+              return `
+                <div class="flex items-center justify-between p-2 rounded-xl bg-slate-50 border border-slate-100">
+                  <span class="font-semibold text-slate-700">${m.icon} ${m.label}</span>
+                  <span class="font-bold text-slate-900">
+                    ${a ?? '-'} <span class="text-slate-400">→</span> ${o ?? '-'}
+                    <span class="ml-1 text-[11px] ${dirColor}">(${arrow})</span>
+                  </span>
+                </div>
+              `;
+            }).join('');
+          }
+
           renderAiDiagnosis();
         } catch {}
       }
