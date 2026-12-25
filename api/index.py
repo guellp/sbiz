@@ -16,8 +16,11 @@ app = FastAPI(title="상권레이더 Pro 무료 전국 상권분석 서버")
 BASE_URL = "https://apis.data.go.kr/B553077/api/open/sdsc2"
 FTC_BASE_URL = "https://apis.data.go.kr/1130000/FftcAreaIndutyAvrStatsService"
 POP_BASE_URL = "https://apis.data.go.kr/1741000/stdgPpltnHhStus"
+BIZINFO_BASE_URL = "https://apis.data.go.kr/1421000/bizinfo/pblancBsnsService"
 RAW_KEY = os.getenv("DATA_GO_KR_KEY", "").strip()
 SERVICE_KEY = unquote(RAW_KEY) if "%" in RAW_KEY else RAW_KEY
+ECOS_API_KEY = os.getenv("ECOS_API_KEY", "").strip()
+KOSIS_API_KEY = os.getenv("KOSIS_API_KEY", "").strip()
 
 FRANCHISE_KEYWORDS = (
     "스타벅스", "메가엠지씨", "메가MGC", "컴포즈", "빽다방", "이디야",
@@ -501,6 +504,132 @@ async def fetch_facilities(lat: float, lng: float, radius: int):
     }
 
 
+ECOS_INDUSTRY_MAP = {
+    "NTS:제조": {"bsi": "C0000", "fin": "2000", "label": "제조업", "bizKeyword": "제조"},
+    "NTS:건설": {"bsi": "F4100", "fin": "5000", "label": "건설업", "bizKeyword": "건설"},
+    "NTS:운수": {"bsi": "H4900", "fin": "8000", "label": "운수·창고업", "bizKeyword": "물류"},
+    "NTS:도매": {"bsi": "G4500", "fin": "7000", "label": "도·소매업", "bizKeyword": "유통"},
+    "NTS:농림어업": {"bsi": "A0300", "fin": "1000", "label": "농·임·어업(전산업)", "bizKeyword": "농업"},
+    "NTS:기타": {"bsi": "Y9900", "fin": "6000", "label": "비제조·서비스업", "bizKeyword": "소상공인"},
+    "I2": {"bsi": "Y9950", "fin": "9000", "label": "숙박 및 음식점업", "bizKeyword": "소상공인"},
+    "G2": {"bsi": "G4500", "fin": "7000", "label": "도소매업", "bizKeyword": "소상공인"},
+    "S2": {"bsi": "Y9950", "fin": "6000", "label": "서비스업", "bizKeyword": "소상공인"},
+    "P1": {"bsi": "Y9950", "fin": "6000", "label": "교육·서비스업", "bizKeyword": "소상공인"},
+    "Q1": {"bsi": "Y9950", "fin": "6000", "label": "보건·서비스업", "bizKeyword": "소상공인"},
+    "R1": {"bsi": "R9000", "fin": "12000", "label": "예술·스포츠·여가", "bizKeyword": "문화"},
+    "I1": {"bsi": "I5500", "fin": "9000", "label": "숙박 및 음식점업", "bizKeyword": "관광"},
+    "L1": {"bsi": "L6800", "fin": "3000", "label": "부동산업(비제조)", "bizKeyword": "소상공인"},
+    "M1": {"bsi": "M7100", "fin": "11000", "label": "전문·과학·기술", "bizKeyword": "기술"},
+    "N1": {"bsi": "N7400", "fin": "11000", "label": "사업시설·지원", "bizKeyword": "소상공인"},
+}
+
+
+async def _fetch_ecos_latest(client: httpx.AsyncClient, stat_code: str, cycle: str, start_t: str, end_t: str, item1: str, item2: str, item3: str = ""):
+    if not ECOS_API_KEY:
+        return None
+    parts = [stat_code, cycle, start_t, end_t, item1, item2]
+    if item3:
+        parts.append(item3)
+    url = f"https://ecos.bok.or.kr/api/StatisticSearch/{ECOS_API_KEY}/json/kr/1/20/" + "/".join(parts)
+    try:
+        res = await client.get(url)
+        if res.status_code != 200:
+            return None
+        rows = (res.json().get("StatisticSearch") or {}).get("row") or []
+        if not rows:
+            return None
+        valid = [r for r in rows if r.get("DATA_VALUE") not in (None, "", "-")]
+        return valid[-1] if valid else None
+    except Exception:
+        return None
+
+
+async def _fetch_bizinfo_notices(client: httpx.AsyncClient, keyword: str):
+    if not SERVICE_KEY:
+        return {"items": [], "note": "DATA_GO_KR_KEY 미설정"}
+    try:
+        res = await client.get(
+            BIZINFO_BASE_URL,
+            params={
+                "serviceKey": SERVICE_KEY,
+                "pageNo": 1,
+                "numOfRows": 15,
+                "type": "json",
+                "hashtags": keyword,
+            },
+        )
+        if res.status_code != 200:
+            return {"items": [], "note": f"HTTP {res.status_code} (15157820 활용신청 필요 가능)"}
+        data = res.json()
+        items = extract_items(data)
+        if not items and isinstance(data, dict) and data.get("jsonArray"):
+            items = data.get("jsonArray") or []
+        notices = []
+        for it in items[:6]:
+            notices.append({
+                "title": it.get("pblancNm") or it.get("title") or "",
+                "org": it.get("jrsdInsttNm") or it.get("excInsttNm") or "",
+                "period": it.get("reqstBeginEndDe") or it.get("reqstDt") or "",
+                "field": it.get("pldirSportRealmLclasCodeNm") or "",
+                "url": it.get("pblancUrl") or it.get("rceptEngnHmpgUrl") or "",
+            })
+        return {"items": [n for n in notices if n["title"]], "note": "ok"}
+    except Exception as e:
+        return {"items": [], "note": str(e)}
+
+
+async def fetch_industry_insight(lcls_cd: str | None, keyword: str | None):
+    cfg = ECOS_INDUSTRY_MAP.get(lcls_cd or "", ECOS_INDUSTRY_MAP["NTS:기타"])
+    now = datetime.now()
+    y = now.year
+    m_start = f"{y - 1}01"
+    m_end = f"{y}12"
+    q_start = f"{y - 2}Q1"
+    q_end = f"{y}Q4"
+
+    bsi_code = cfg["bsi"]
+    fin_code = cfg["fin"]
+    biz_kw = (keyword or cfg["bizKeyword"]).strip()
+
+    async with httpx.AsyncClient(timeout=12.0) as client:
+        bsi_actual, bsi_outlook, growth, op_margin, debt_ratio, borrow_dep, icr, bizinfo = await asyncio.gather(
+            _fetch_ecos_latest(client, "512Y007", "M", m_start, m_end, "AA", bsi_code),
+            _fetch_ecos_latest(client, "512Y008", "M", m_start, m_end, "AA", bsi_code),
+            _fetch_ecos_latest(client, "502Y001", "Q", q_start, q_end, fin_code, "M", "2000"),
+            _fetch_ecos_latest(client, "502Y002", "Q", q_start, q_end, fin_code, "M", "3000"),
+            _fetch_ecos_latest(client, "502Y003", "Q", q_start, q_end, fin_code, "M", "2000"),
+            _fetch_ecos_latest(client, "502Y003", "Q", q_start, q_end, fin_code, "M", "3000"),
+            _fetch_ecos_latest(client, "502Y002", "Q", q_start, q_end, fin_code, "M", "6000"),
+            _fetch_bizinfo_notices(client, biz_kw),
+        )
+
+    def val_obj(row):
+        if not row:
+            return None
+        try:
+            return {"time": row.get("TIME"), "value": float(row.get("DATA_VALUE"))}
+        except Exception:
+            return None
+
+    return {
+        "industryLabel": cfg["label"],
+        "hasEcosKey": bool(ECOS_API_KEY),
+        "hasKosisKey": bool(KOSIS_API_KEY),
+        "bsi": {
+            "actual": val_obj(bsi_actual),
+            "outlook": val_obj(bsi_outlook),
+        },
+        "financials": {
+            "salesGrowth": val_obj(growth),
+            "opMargin": val_obj(op_margin),
+            "debtRatio": val_obj(debt_ratio),
+            "borrowDep": val_obj(borrow_dep),
+            "interestCoverage": val_obj(icr),
+        },
+        "policies": bizinfo,
+    }
+
+
 @app.get("/{full_path:path}")
 async def vercel_dispatch(
     full_path: str,
@@ -513,7 +642,10 @@ async def vercel_dispatch(
     inds_scls_cd: str | None = Query(None),
     region: str | None = Query(None),
     stdg_cd: str | None = Query(None),
+    keyword: str | None = Query(None),
 ):
+    if action == "industry_insight":
+        return await fetch_industry_insight(inds_lcls_cd, keyword)
     if action == "large":
         return await fetch_large_upjong()
     if action == "middle" and inds_lcls_cd:

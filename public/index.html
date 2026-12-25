@@ -322,6 +322,49 @@
               <div id="b2bPolicyBox" class="pt-2 border-t border-indigo-200/60 text-xs text-slate-800"></div>
             </div>
 
+            <!-- 실시간 한국은행 ECOS 경기·재무·경쟁력 API 카드 -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div class="p-3 rounded-xl border border-slate-200 bg-white">
+                <div class="text-[11px] text-slate-500">업황 실적 BSI <span id="ecosBsiActTime" class="text-[10px] text-slate-400"></span></div>
+                <div id="ecosBsiActVal" class="text-lg font-extrabold text-slate-900 mt-0.5">조회 중...</div>
+                <div id="ecosBsiActNote" class="text-[10px] text-slate-500 mt-0.5">한국은행 ECOS (100 기준)</div>
+              </div>
+              <div class="p-3 rounded-xl border border-slate-200 bg-white">
+                <div class="text-[11px] text-slate-500">다음달 업황 전망 <span id="ecosBsiOutTime" class="text-[10px] text-slate-400"></span></div>
+                <div id="ecosBsiOutVal" class="text-lg font-extrabold text-indigo-700 mt-0.5">조회 중...</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">100↑ 확장 / 100↓ 위축</div>
+              </div>
+              <div class="p-3 rounded-xl border border-slate-200 bg-white">
+                <div class="text-[11px] text-slate-500">중소기업 영업이익률 <span id="ecosOpTime" class="text-[10px] text-slate-400"></span></div>
+                <div id="ecosOpVal" class="text-lg font-extrabold text-emerald-700 mt-0.5">-</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">ECOS 기업경영분석</div>
+              </div>
+              <div class="p-3 rounded-xl border border-slate-200 bg-white">
+                <div class="text-[11px] text-slate-500">매출액 증가율 <span id="ecosGrowthTime" class="text-[10px] text-slate-400"></span></div>
+                <div id="ecosGrowthVal" class="text-lg font-extrabold text-slate-900 mt-0.5">-</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">동종 중소기업 평균</div>
+              </div>
+              <div class="p-3 rounded-xl border border-slate-200 bg-white">
+                <div class="text-[11px] text-slate-500">표준 부채비율 <span id="ecosDebtTime" class="text-[10px] text-slate-400"></span></div>
+                <div id="ecosDebtVal" class="text-lg font-extrabold text-amber-700 mt-0.5">-</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">안정성 벤치마크</div>
+              </div>
+              <div class="p-3 rounded-xl border border-slate-200 bg-white">
+                <div class="text-[11px] text-slate-500">이자보상비율 <span id="ecosIcrTime" class="text-[10px] text-slate-400"></span></div>
+                <div id="ecosIcrVal" class="text-lg font-extrabold text-slate-900 mt-0.5">-</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">금융비용 감당 여력</div>
+              </div>
+            </div>
+
+            <!-- 실시간 중기부 지원사업 공고 (15157820) -->
+            <div class="border border-emerald-200/80 rounded-2xl overflow-hidden bg-emerald-50/30">
+              <div class="bg-emerald-50/80 px-3.5 py-2 border-b border-emerald-200/70 flex items-center justify-between">
+                <h4 class="text-xs font-extrabold text-emerald-900">📢 실시간 맞춤 지원사업 · 정책자금 공고 (중기부 API)</h4>
+                <span id="bizinfoStatusBadge" class="text-[10px] text-emerald-700 font-semibold">조회 중...</span>
+              </div>
+              <div id="bizinfoListBox" class="p-3 space-y-2 text-xs text-slate-600">공고 데이터를 불러오는 중입니다...</div>
+            </div>
+
             <div class="border border-slate-200 rounded-2xl overflow-hidden">
               <div class="bg-slate-50 px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between">
                 <h4 class="text-xs font-extrabold text-slate-800">🏛️ 국세청 2025년 귀속 전 업태 실신고 매출·사업자 현황 비교</h4>
@@ -1428,12 +1471,16 @@
       if (state.lclsCd && state.lclsCd.startsWith('NTS:') && state.ntsSelected) {
         const n = state.ntsSelected;
         const v = state.ntsVatSelected;
+        const ins = state.industryInsight;
         const incomeRate = n.simpleRate != null ? (100 - n.simpleRate).toFixed(1) : '-';
         badgeEl.textContent = 'B2B·비점포 동향';
         badgeEl.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800';
-        textEl.textContent = `[${n.fullName}]은(는) 점포 상권 과밀(D등급 등) 영향을 받지 않는 비점포·B2B 업종입니다. ` +
-          (v ? `국세청 2025 실신고(${v.name}, 사업자 ${v.avgCount.toLocaleString()}명) 월평균 ${v.monthlyRevMan.toLocaleString()}만 원 · ` : '') +
-          `단순경비율 ${n.simpleRate ?? '-'}%(추정 소득률 ${incomeRate}%) 기준으로 고정비·원가 구조와 정책자금 매칭이 핵심입니다.`;
+        const ecosStr = ins?.bsi?.actual
+          ? ` | 한국은행 업황 BSI ${ins.bsi.actual.value}(전망 ${ins.bsi.outlook?.value ?? '-'}) · 중소기업 영업이익률 ${ins.financials?.opMargin?.value ?? '-'}%`
+          : '';
+        textEl.textContent = `[${n.fullName}]은(는) 점포 상권 과밀 영향을 받지 않는 비점포·B2B 업종입니다. ` +
+          (v ? `국세청 2025 실신고(${v.name}, ${v.avgCount.toLocaleString()}명) 월평균 ${v.monthlyRevMan.toLocaleString()}만 원 · ` : '') +
+          `단순경비율 ${n.simpleRate ?? '-'}%(소득률 ${incomeRate}%)${ecosStr}`;
         return;
       }
 
@@ -1829,6 +1876,57 @@
             </tr>
           `;
         }).join('');
+
+        // 실시간 ECOS 경기·재무 + 중기부 지원사업 공고 API 호출
+        fetchAndRenderIndustryInsight(groupKey);
+      }
+
+      async function fetchAndRenderIndustryInsight(groupKey) {
+        try {
+          const res = await fetch(`/api/data?action=industry_insight&inds_lcls_cd=${encodeURIComponent(groupKey)}`);
+          if (!res.ok) return;
+          const ins = await res.json();
+          state.industryInsight = ins;
+
+          const bsiAct = ins?.bsi?.actual;
+          const bsiOut = ins?.bsi?.outlook;
+          document.getElementById('ecosBsiActVal').textContent = bsiAct ? `${bsiAct.value}` : '-';
+          document.getElementById('ecosBsiActTime').textContent = bsiAct ? `(${bsiAct.time})` : '';
+          document.getElementById('ecosBsiActNote').textContent = bsiAct
+            ? (bsiAct.value >= 100 ? '확장 국면 (100 이상)' : '위축 국면 (100 미만)')
+            : 'ECOS 미조회';
+          document.getElementById('ecosBsiOutVal').textContent = bsiOut ? `${bsiOut.value}` : '-';
+          document.getElementById('ecosBsiOutTime').textContent = bsiOut ? `(${bsiOut.time})` : '';
+
+          const fin = ins?.financials || {};
+          document.getElementById('ecosOpVal').textContent = fin.opMargin ? `${fin.opMargin.value}%` : '-';
+          document.getElementById('ecosOpTime').textContent = fin.opMargin ? `(${fin.opMargin.time})` : '';
+          document.getElementById('ecosGrowthVal').textContent = fin.salesGrowth ? `${fin.salesGrowth.value >= 0 ? '+' : ''}${fin.salesGrowth.value}%` : '-';
+          document.getElementById('ecosGrowthTime').textContent = fin.salesGrowth ? `(${fin.salesGrowth.time})` : '';
+          document.getElementById('ecosDebtVal').textContent = fin.debtRatio ? `${fin.debtRatio.value}%` : '-';
+          document.getElementById('ecosDebtTime').textContent = fin.debtRatio ? `(${fin.debtRatio.time})` : '';
+          document.getElementById('ecosIcrVal').textContent = fin.interestCoverage ? `${fin.interestCoverage.value}%` : '-';
+          document.getElementById('ecosIcrTime').textContent = fin.interestCoverage ? `(${fin.interestCoverage.time})` : '';
+
+          const pol = ins?.policies || {};
+          const items = pol.items || [];
+          document.getElementById('bizinfoStatusBadge').textContent = items.length ? `${items.length}건 접수·공고` : (pol.note || '조회 없음');
+          const listBox = document.getElementById('bizinfoListBox');
+          if (items.length > 0) {
+            listBox.innerHTML = items.map(it => `
+              <div class="p-2.5 rounded-xl bg-white border border-emerald-100 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-bold text-slate-800 truncate">${it.title}</div>
+                  <div class="text-[11px] text-slate-500">${it.org || '중기부/유관기관'} · ${it.period || '상시/공고문 확인'}</div>
+                </div>
+                ${it.url ? `<a href="${it.url}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold whitespace-nowrap">공고 보기</a>` : ''}
+              </div>
+            `).join('');
+          } else {
+            listBox.innerHTML = `<div class="text-xs text-slate-500">${pol.note && pol.note !== 'ok' ? `중기부 공고 API 상태: ${pol.note}` : '현재 조건에 맞는 공고가 없습니다.'}</div>`;
+          }
+          renderAiDiagnosis();
+        } catch {}
       }
 
       function applyNtsItemToBep(item, isB2B) {
