@@ -544,6 +544,13 @@ async def _fetch_ecos_latest(client: httpx.AsyncClient, stat_code: str, cycle: s
         return None
 
 
+async def _fetch_ecos_fin(client: httpx.AsyncClient, stat_code: str, q_start: str, q_end: str, fin_code: str, item3: str):
+    row = await _fetch_ecos_latest(client, stat_code, "Q", q_start, q_end, fin_code, "M", item3)
+    if row is not None:
+        return row
+    return await _fetch_ecos_latest(client, stat_code, "Q", q_start, q_end, fin_code, "A", item3)
+
+
 async def _fetch_bizinfo_notices(client: httpx.AsyncClient, keyword: str):
     if not SERVICE_KEY:
         return {"items": [], "note": "DATA_GO_KR_KEY 미설정"}
@@ -604,11 +611,11 @@ async def fetch_industry_insight(lcls_cd: str | None, keyword: str | None):
         bsi_actual, bsi_outlook, growth, op_margin, debt_ratio, borrow_dep, icr, bizinfo = await asyncio.gather(
             _fetch_ecos_latest(client, "512Y007", "M", m_start, m_end, "AA", bsi_code),
             _fetch_ecos_latest(client, "512Y008", "M", m_start, m_end, "BA", bsi_code),
-            _fetch_ecos_latest(client, "502Y001", "Q", q_start, q_end, fin_code, "M", "2000"),
-            _fetch_ecos_latest(client, "502Y002", "Q", q_start, q_end, fin_code, "M", "3000"),
-            _fetch_ecos_latest(client, "502Y003", "Q", q_start, q_end, fin_code, "M", "2000"),
-            _fetch_ecos_latest(client, "502Y003", "Q", q_start, q_end, fin_code, "M", "3000"),
-            _fetch_ecos_latest(client, "502Y002", "Q", q_start, q_end, fin_code, "M", "6000"),
+            _fetch_ecos_fin(client, "502Y001", q_start, q_end, fin_code, "2000"),
+            _fetch_ecos_fin(client, "502Y002", q_start, q_end, fin_code, "3000"),
+            _fetch_ecos_fin(client, "502Y003", q_start, q_end, fin_code, "2000"),
+            _fetch_ecos_fin(client, "502Y003", q_start, q_end, fin_code, "3000"),
+            _fetch_ecos_fin(client, "502Y002", q_start, q_end, fin_code, "6000"),
             _fetch_bizinfo_notices(client, biz_kw),
         )
 
