@@ -310,91 +310,15 @@
 
         <!-- Tab 1: Competitors / B2B Industry Trend -->
         <div id="tab-competitors" class="tab-panel p-4 sm:p-5 space-y-5">
-          <!-- B2B Industry Trend View (shown for non-store / B2B industries) -->
-          <div id="b2bTrendView" class="hidden space-y-4">
-            <div class="rounded-2xl border border-indigo-200/80 bg-gradient-to-r from-indigo-50/80 to-blue-50/60 p-4 space-y-2">
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-600 text-white">📈 비점포·B2B 업계 동향 모드</span>
-                <span id="b2bTrendBadge" class="text-xs font-bold text-indigo-800">국세청 2025 부가세 실신고 기준</span>
-              </div>
-              <h3 id="b2bTrendTitle" class="text-sm font-extrabold text-slate-900">업종 동향 및 경영·여신 핵심 포인트</h3>
-              <p id="b2bTrendSummary" class="text-xs text-slate-700 leading-relaxed"></p>
-              <div id="b2bPolicyBox" class="pt-2 border-t border-indigo-200/60 text-xs text-slate-800"></div>
+          <!-- B2B Intro Banner (only for non-store / B2B industries) -->
+          <div id="b2bIntroBanner" class="hidden rounded-2xl border border-indigo-200/80 bg-gradient-to-r from-indigo-50/80 to-blue-50/60 p-4 space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-600 text-white">📈 비점포·B2B 업계 동향 모드</span>
+              <span id="b2bTrendBadge" class="text-xs font-bold text-indigo-800">국세청 2025 부가세 실신고 기준</span>
             </div>
-
-            <!-- 실시간 한국은행 ECOS 경기·재무·경쟁력 API 카드 -->
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              <div class="p-3 rounded-xl border border-slate-200 bg-white">
-                <div class="text-[11px] text-slate-500">업황 실적 BSI <span id="ecosBsiActTime" class="text-[10px] text-slate-400"></span></div>
-                <div id="ecosBsiActVal" class="text-lg font-extrabold text-slate-900 mt-0.5">조회 중...</div>
-                <div id="ecosBsiActNote" class="text-[10px] text-slate-500 mt-0.5">한국은행 ECOS (100 기준)</div>
-              </div>
-              <div class="p-3 rounded-xl border border-slate-200 bg-white">
-                <div class="text-[11px] text-slate-500">다음달 업황 전망 <span id="ecosBsiOutTime" class="text-[10px] text-slate-400"></span></div>
-                <div id="ecosBsiOutVal" class="text-lg font-extrabold text-indigo-700 mt-0.5">조회 중...</div>
-                <div class="text-[10px] text-slate-500 mt-0.5">100↑ 확장 / 100↓ 위축</div>
-              </div>
-              <div class="p-3 rounded-xl border border-slate-200 bg-white">
-                <div class="text-[11px] text-slate-500">중소기업 영업이익률 <span id="ecosOpTime" class="text-[10px] text-slate-400"></span></div>
-                <div id="ecosOpVal" class="text-lg font-extrabold text-emerald-700 mt-0.5">-</div>
-                <div class="text-[10px] text-slate-500 mt-0.5">ECOS 기업경영분석</div>
-              </div>
-              <div class="p-3 rounded-xl border border-slate-200 bg-white">
-                <div class="text-[11px] text-slate-500">매출액 증가율 <span id="ecosGrowthTime" class="text-[10px] text-slate-400"></span></div>
-                <div id="ecosGrowthVal" class="text-lg font-extrabold text-slate-900 mt-0.5">-</div>
-                <div class="text-[10px] text-slate-500 mt-0.5">동종 중소기업 평균</div>
-              </div>
-              <div class="p-3 rounded-xl border border-slate-200 bg-white">
-                <div class="text-[11px] text-slate-500">표준 부채비율 <span id="ecosDebtTime" class="text-[10px] text-slate-400"></span></div>
-                <div id="ecosDebtVal" class="text-lg font-extrabold text-amber-700 mt-0.5">-</div>
-                <div class="text-[10px] text-slate-500 mt-0.5">안정성 벤치마크</div>
-              </div>
-              <div class="p-3 rounded-xl border border-slate-200 bg-white">
-                <div class="text-[11px] text-slate-500">이자보상비율 <span id="ecosIcrTime" class="text-[10px] text-slate-400"></span></div>
-                <div id="ecosIcrVal" class="text-lg font-extrabold text-slate-900 mt-0.5">-</div>
-                <div class="text-[10px] text-slate-500 mt-0.5">금융비용 감당 여력</div>
-              </div>
-            </div>
-
-            <!-- 과거 추이 차트 & 세부 체감경기 방향성 (한국은행 ECOS) -->
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-              <div class="md:col-span-7 bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80 space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                  <h4 class="text-xs font-extrabold text-slate-800">📉 과거~향후 업황 BSI 추이 (실적 vs 전망)</h4>
-                  <span id="ecosTrendDeltaBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">분석 중</span>
-                </div>
-                <div class="relative h-44">
-                  <canvas id="ecosBsiTrendChart"></canvas>
-                </div>
-                <p id="ecosTrendComment" class="text-[11px] text-slate-600 leading-relaxed"></p>
-              </div>
-              <div class="md:col-span-5 bg-white rounded-2xl p-3.5 border border-slate-200/80 space-y-2.5">
-                <h4 class="text-xs font-extrabold text-slate-800">🧭 세부 체감경기 (실적 → 다음달 전망)</h4>
-                <div id="ecosSubBsiGrid" class="space-y-2 text-xs">
-                  <div class="text-slate-400 text-[11px]">데이터 조회 중...</div>
-                </div>
-              </div>
-            </div>
-
-            <div class="border border-slate-200 rounded-2xl overflow-hidden">
-              <div class="bg-slate-50 px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between">
-                <h4 class="text-xs font-extrabold text-slate-800">🏛️ 국세청 2025년 귀속 전 업태 실신고 매출·사업자 현황 비교</h4>
-                <span class="text-[11px] text-slate-500">단위: 만 원 · 명</span>
-              </div>
-              <div class="overflow-x-auto max-h-72 overflow-y-auto">
-                <table class="w-full text-left text-xs">
-                  <thead class="bg-slate-50 text-slate-500 border-b border-slate-200 sticky top-0">
-                    <tr>
-                      <th class="py-2 px-3 font-semibold">업태</th>
-                      <th class="py-2 px-3 font-semibold text-right">신고 사업자 수</th>
-                      <th class="py-2 px-3 font-semibold text-right">평균 연매출</th>
-                      <th class="py-2 px-3 font-semibold text-right">월평균 매출</th>
-                    </tr>
-                  </thead>
-                  <tbody id="b2bVatTableBody" class="divide-y divide-slate-100"></tbody>
-                </table>
-              </div>
-            </div>
+            <h3 id="b2bTrendTitle" class="text-sm font-extrabold text-slate-900">업종 동향 및 경영·여신 핵심 포인트</h3>
+            <p id="b2bTrendSummary" class="text-xs text-slate-700 leading-relaxed"></p>
+            <div id="b2bPolicyBox" class="pt-2 border-t border-indigo-200/60 text-xs text-slate-800"></div>
           </div>
 
           <div id="storeCompetitorView" class="space-y-5">
@@ -454,6 +378,86 @@
             </div>
             <p class="print-only text-[10px] text-slate-400">※ 인쇄 요약은 거리순 상위 10개 점포가 표시됩니다. 전체 목록은 CSV 내보내기를 이용해 주세요.</p>
           </div>
+          </div>
+
+          <!-- 한국은행 ECOS 경기·재무 & 국세청 실신고 동향 (전 업종 공통 표시) -->
+          <div id="ecosNtsAnalysisPanel" class="space-y-4 pt-2 border-t border-slate-200/80">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">🏦 한국은행 ECOS 업계 경기·재무 &amp; 국세청 실신고 동향</h3>
+              <span id="ecosIndustryLabelBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">조회 중...</span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div class="p-3 rounded-xl border border-slate-200 bg-white">
+                <div class="text-[11px] text-slate-500">업황 실적 BSI <span id="ecosBsiActTime" class="text-[10px] text-slate-400"></span></div>
+                <div id="ecosBsiActVal" class="text-lg font-extrabold text-slate-900 mt-0.5">조회 중...</div>
+                <div id="ecosBsiActNote" class="text-[10px] text-slate-500 mt-0.5">한국은행 ECOS (100 기준)</div>
+              </div>
+              <div class="p-3 rounded-xl border border-slate-200 bg-white">
+                <div class="text-[11px] text-slate-500">다음달 업황 전망 <span id="ecosBsiOutTime" class="text-[10px] text-slate-400"></span></div>
+                <div id="ecosBsiOutVal" class="text-lg font-extrabold text-indigo-700 mt-0.5">조회 중...</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">100↑ 확장 / 100↓ 위축</div>
+              </div>
+              <div class="p-3 rounded-xl border border-slate-200 bg-white">
+                <div class="text-[11px] text-slate-500">업계 영업이익률 <span id="ecosOpTime" class="text-[10px] text-slate-400"></span></div>
+                <div id="ecosOpVal" class="text-lg font-extrabold text-emerald-700 mt-0.5">-</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">ECOS 기업경영분석</div>
+              </div>
+              <div class="p-3 rounded-xl border border-slate-200 bg-white">
+                <div class="text-[11px] text-slate-500">매출액 증가율 <span id="ecosGrowthTime" class="text-[10px] text-slate-400"></span></div>
+                <div id="ecosGrowthVal" class="text-lg font-extrabold text-slate-900 mt-0.5">-</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">동종 업종 평균</div>
+              </div>
+              <div class="p-3 rounded-xl border border-slate-200 bg-white">
+                <div class="text-[11px] text-slate-500">표준 부채비율 <span id="ecosDebtTime" class="text-[10px] text-slate-400"></span></div>
+                <div id="ecosDebtVal" class="text-lg font-extrabold text-amber-700 mt-0.5">-</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">안정성 벤치마크</div>
+              </div>
+              <div class="p-3 rounded-xl border border-slate-200 bg-white">
+                <div class="text-[11px] text-slate-500">이자보상비율 <span id="ecosIcrTime" class="text-[10px] text-slate-400"></span></div>
+                <div id="ecosIcrVal" class="text-lg font-extrabold text-slate-900 mt-0.5">-</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">금융비용 감당 여력</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div class="md:col-span-7 bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <h4 class="text-xs font-extrabold text-slate-800">📉 과거~향후 업황 BSI 추이 (실적 vs 전망)</h4>
+                  <span id="ecosTrendDeltaBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">분석 중</span>
+                </div>
+                <div class="relative h-44">
+                  <canvas id="ecosBsiTrendChart"></canvas>
+                </div>
+                <p id="ecosTrendComment" class="text-[11px] text-slate-600 leading-relaxed"></p>
+              </div>
+              <div class="md:col-span-5 bg-white rounded-2xl p-3.5 border border-slate-200/80 space-y-2.5">
+                <h4 class="text-xs font-extrabold text-slate-800">🧭 세부 체감경기 (실적 → 다음달 전망)</h4>
+                <div id="ecosSubBsiGrid" class="space-y-2 text-xs">
+                  <div class="text-slate-400 text-[11px]">데이터 조회 중...</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="border border-slate-200 rounded-2xl overflow-hidden">
+              <div class="bg-slate-50 px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between">
+                <h4 class="text-xs font-extrabold text-slate-800">🏛️ 국세청 2025년 귀속 전 업태 실신고 매출·사업자 현황 비교</h4>
+                <span class="text-[11px] text-slate-500">단위: 만 원 · 명</span>
+              </div>
+              <div class="overflow-x-auto max-h-64 overflow-y-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-slate-500 border-b border-slate-200 sticky top-0">
+                    <tr>
+                      <th class="py-2 px-3 font-semibold">업태</th>
+                      <th class="py-2 px-3 font-semibold text-right">신고 사업자 수</th>
+                      <th class="py-2 px-3 font-semibold text-right">평균 연매출</th>
+                      <th class="py-2 px-3 font-semibold text-right">월평균 매출</th>
+                    </tr>
+                  </thead>
+                  <tbody id="b2bVatTableBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1664,6 +1668,7 @@
       document.getElementById('inputTicket').value = bench.ticket;
       populateMiddleSelect(state.lclsCd);
       window.__autoMatchNtsForSbiz?.(document.getElementById('lclsSelect').selectedOptions[0]?.textContent || '');
+      window.__renderStoreEcosAndNts?.(state.lclsCd);
       fetchFtcSales();
       fetchCompetitors();
     });
@@ -1843,8 +1848,31 @@
         document.getElementById('kpiTitle4').textContent = '공정위 월평균 매출';
         document.getElementById('tabBtnCompetitors').textContent = '📊 경쟁점 · 업종 분석';
         document.getElementById('tabBtnFtc').textContent = '💼 공정위 평균 매출액';
-        document.getElementById('b2bTrendView').classList.add('hidden');
+        document.getElementById('b2bIntroBanner').classList.add('hidden');
         document.getElementById('storeCompetitorView').classList.remove('hidden');
+      };
+
+      function renderVatComparisonTable(highlightName) {
+        const tbody = document.getElementById('b2bVatTableBody');
+        if (!tbody) return;
+        const allVats = Object.values(ntsVatMap).sort((a, b) => b.monthlyRevMan - a.monthlyRevMan);
+        tbody.innerHTML = allVats.map(v => {
+          const isCur = highlightName && v.name === highlightName;
+          return `
+            <tr class="${isCur ? 'bg-indigo-50/90 font-bold' : 'hover:bg-slate-50'}">
+              <td class="py-2 px-3 text-slate-800">${v.name}${isCur ? ' <span class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-indigo-600 text-white">선택</span>' : ''}</td>
+              <td class="py-2 px-3 text-right text-slate-600">${v.avgCount.toLocaleString()}명</td>
+              <td class="py-2 px-3 text-right text-slate-700">${v.annualRevMan.toLocaleString()}만 원</td>
+              <td class="py-2 px-3 text-right text-indigo-700 font-semibold">${v.monthlyRevMan.toLocaleString()}만 원</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      window.__renderStoreEcosAndNts = (lclsCd) => {
+        const vatName = LCLS_TO_NTS_VAT[lclsCd] || '서비스업';
+        renderVatComparisonTable(vatName);
+        fetchAndRenderIndustryInsight(lclsCd || 'I2');
       };
 
       function setB2BModeUI(groupKey, item, vatInfo) {
@@ -1869,26 +1897,14 @@
         document.getElementById('tabBtnFtc').textContent = '🏛️ 업태별 매출';
 
         document.getElementById('storeCompetitorView').classList.add('hidden');
-        document.getElementById('b2bTrendView').classList.remove('hidden');
+        document.getElementById('b2bIntroBanner').classList.remove('hidden');
         document.getElementById('b2bTrendTitle').textContent = `[${item?.fullName || groupKey.replace('NTS:', '')}] 업계 동향 및 핵심 포인트`;
         document.getElementById('b2bTrendSummary').textContent = guide.summary;
         document.getElementById('b2bPolicyBox').innerHTML = `<strong>🏦 ${guide.policy}</strong>`;
 
-        const tbody = document.getElementById('b2bVatTableBody');
-        const allVats = Object.values(ntsVatMap).sort((a, b) => b.monthlyRevMan - a.monthlyRevMan);
-        tbody.innerHTML = allVats.map(v => {
-          const isCur = vatInfo && v.name === vatInfo.name;
-          return `
-            <tr class="${isCur ? 'bg-indigo-50/90 font-bold' : 'hover:bg-slate-50'}">
-              <td class="py-2 px-3 text-slate-800">${v.name}${isCur ? ' <span class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-indigo-600 text-white">선택</span>' : ''}</td>
-              <td class="py-2 px-3 text-right text-slate-600">${v.avgCount.toLocaleString()}명</td>
-              <td class="py-2 px-3 text-right text-slate-700">${v.annualRevMan.toLocaleString()}만 원</td>
-              <td class="py-2 px-3 text-right text-indigo-700 font-semibold">${v.monthlyRevMan.toLocaleString()}만 원</td>
-            </tr>
-          `;
-        }).join('');
+        renderVatComparisonTable(vatInfo?.name);
 
-        // 실시간 ECOS 경기·재무 + 중기부 지원사업 공고 API 호출
+        // 실시간 ECOS 경기·재무 API 호출
         fetchAndRenderIndustryInsight(groupKey);
       }
 
@@ -1898,6 +1914,8 @@
           if (!res.ok) return;
           const ins = await res.json();
           state.industryInsight = ins;
+          const labelBadge = document.getElementById('ecosIndustryLabelBadge');
+          if (labelBadge) labelBadge.textContent = `${ins.industryLabel || '업종'} 기준`;
 
           const bsiAct = ins?.bsi?.actual;
           const bsiOut = ins?.bsi?.outlook;
@@ -2092,6 +2110,7 @@
           (vatData.items || []).forEach(v => { ntsVatMap[v.name] = v; });
         }
         window.__autoMatchNtsForSbiz('카페');
+        window.__renderStoreEcosAndNts(state.lclsCd || 'I2');
       } catch {}
     })();
   </script>
