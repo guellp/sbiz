@@ -144,31 +144,31 @@
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 print-kpi-grid">
       <div class="bg-gradient-to-br from-sky-500 to-blue-600 text-white rounded-3xl p-4 sm:p-5 shadow-md shadow-sky-200/70 relative overflow-hidden">
         <div class="flex items-center justify-between gap-2">
-          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20 backdrop-blur-sm">경쟁 밀집도</span>
+          <span id="kpiTitle1" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20 backdrop-blur-sm">경쟁 밀집도</span>
           <span class="text-lg">🎯</span>
         </div>
         <div class="mt-2.5 flex items-baseline gap-2">
           <span id="kpiGrade" class="text-3xl sm:text-4xl font-black tracking-tight">-</span>
           <span id="kpiGradeLabel" class="text-xs sm:text-sm font-bold text-sky-100">조회 중</span>
         </div>
-        <p class="mt-1.5 text-[11px] text-sky-100/90">반경 내 동종 업소 수 기준</p>
+        <p id="kpiSub1" class="mt-1.5 text-[11px] text-sky-100/90">반경 내 동종 업소 수 기준</p>
       </div>
 
       <div class="bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-5 shadow-sm">
         <div class="flex items-center justify-between gap-2">
-          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700">반경 내 업소 수</span>
+          <span id="kpiTitle2" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700">반경 내 업소 수</span>
           <span class="text-lg">🏪</span>
         </div>
         <div class="mt-2.5 flex items-baseline gap-1.5">
           <span id="kpiCount" class="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">0</span>
-          <span class="text-xs font-semibold text-slate-500">개</span>
+          <span id="kpiUnit2" class="text-xs font-semibold text-slate-500">개</span>
         </div>
         <p id="kpiFranchise" class="mt-1.5 text-[11px] font-medium text-slate-500">프랜차이즈 비율 0%</p>
       </div>
 
       <div class="bg-gradient-to-br from-violet-500 to-purple-600 text-white rounded-3xl p-4 sm:p-5 shadow-md shadow-purple-200/70">
         <div class="flex items-center justify-between gap-2">
-          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20 backdrop-blur-sm">배후 인구·주거</span>
+          <span id="kpiTitle3" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20 backdrop-blur-sm">배후 인구·주거</span>
           <span class="text-lg">👥</span>
         </div>
         <div class="mt-2.5 flex items-baseline gap-2 flex-wrap">
@@ -180,7 +180,7 @@
 
       <div class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-3xl p-4 sm:p-5 shadow-md shadow-emerald-200/70">
         <div class="flex items-center justify-between gap-2">
-          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20 backdrop-blur-sm">공정위 월평균 매출</span>
+          <span id="kpiTitle4" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20 backdrop-blur-sm">공정위 월평균 매출</span>
           <span class="text-lg">💰</span>
         </div>
         <div class="mt-2.5 flex items-baseline gap-1.5">
@@ -297,10 +297,10 @@
       <!-- Analysis Tabs Column -->
       <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
         <div class="border-b border-slate-100 bg-slate-50/60 px-4 py-3 flex items-center gap-2 overflow-x-auto no-print">
-          <button type="button" data-tab="competitors" class="tab-btn px-4 py-2 text-xs sm:text-sm font-bold rounded-full bg-blue-600 text-white shadow-sm whitespace-nowrap transition">
+          <button id="tabBtnCompetitors" type="button" data-tab="competitors" class="tab-btn px-4 py-2 text-xs sm:text-sm font-bold rounded-full bg-blue-600 text-white shadow-sm whitespace-nowrap transition">
             📊 경쟁점 · 업종 분석
           </button>
-          <button type="button" data-tab="ftc" class="tab-btn px-4 py-2 text-xs sm:text-sm font-bold rounded-full text-slate-600 hover:bg-white whitespace-nowrap transition">
+          <button id="tabBtnFtc" type="button" data-tab="ftc" class="tab-btn px-4 py-2 text-xs sm:text-sm font-bold rounded-full text-slate-600 hover:bg-white whitespace-nowrap transition">
             💼 공정위 평균 매출액
           </button>
           <button type="button" data-tab="bep" class="tab-btn px-4 py-2 text-xs sm:text-sm font-bold rounded-full text-slate-600 hover:bg-white whitespace-nowrap transition">
@@ -308,8 +308,42 @@
           </button>
         </div>
 
-        <!-- Tab 1: Competitors -->
+        <!-- Tab 1: Competitors / B2B Industry Trend -->
         <div id="tab-competitors" class="tab-panel p-4 sm:p-5 space-y-5">
+          <!-- B2B Industry Trend View (shown for non-store / B2B industries) -->
+          <div id="b2bTrendView" class="hidden space-y-4">
+            <div class="rounded-2xl border border-indigo-200/80 bg-gradient-to-r from-indigo-50/80 to-blue-50/60 p-4 space-y-2">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-600 text-white">📈 비점포·B2B 업계 동향 모드</span>
+                <span id="b2bTrendBadge" class="text-xs font-bold text-indigo-800">국세청 2025 부가세 실신고 기준</span>
+              </div>
+              <h3 id="b2bTrendTitle" class="text-sm font-extrabold text-slate-900">업종 동향 및 경영·여신 핵심 포인트</h3>
+              <p id="b2bTrendSummary" class="text-xs text-slate-700 leading-relaxed"></p>
+              <div id="b2bPolicyBox" class="pt-2 border-t border-indigo-200/60 text-xs text-slate-800"></div>
+            </div>
+
+            <div class="border border-slate-200 rounded-2xl overflow-hidden">
+              <div class="bg-slate-50 px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between">
+                <h4 class="text-xs font-extrabold text-slate-800">🏛️ 국세청 2025년 귀속 전 업태 실신고 매출·사업자 현황 비교</h4>
+                <span class="text-[11px] text-slate-500">단위: 만 원 · 명</span>
+              </div>
+              <div class="overflow-x-auto max-h-72 overflow-y-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-slate-500 border-b border-slate-200 sticky top-0">
+                    <tr>
+                      <th class="py-2 px-3 font-semibold">업태</th>
+                      <th class="py-2 px-3 font-semibold text-right">신고 사업자 수</th>
+                      <th class="py-2 px-3 font-semibold text-right">평균 연매출</th>
+                      <th class="py-2 px-3 font-semibold text-right">월평균 매출</th>
+                    </tr>
+                  </thead>
+                  <tbody id="b2bVatTableBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="storeCompetitorView" class="space-y-5">
           <h3 class="print-only text-base font-bold text-slate-900 border-b border-slate-200 pb-2">1. 경쟁점 · 업종 분석</h3>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 print-charts-grid">
             <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100">
@@ -365,6 +399,7 @@
               </table>
             </div>
             <p class="print-only text-[10px] text-slate-400">※ 인쇄 요약은 거리순 상위 10개 점포가 표시됩니다. 전체 목록은 CSV 내보내기를 이용해 주세요.</p>
+          </div>
           </div>
         </div>
 
@@ -1390,6 +1425,18 @@
       if (!badgeEl || !textEl) return;
       const snap = buildCurrentSnapshot();
 
+      if (state.lclsCd && state.lclsCd.startsWith('NTS:') && state.ntsSelected) {
+        const n = state.ntsSelected;
+        const v = state.ntsVatSelected;
+        const incomeRate = n.simpleRate != null ? (100 - n.simpleRate).toFixed(1) : '-';
+        badgeEl.textContent = 'B2B·비점포 동향';
+        badgeEl.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800';
+        textEl.textContent = `[${n.fullName}]은(는) 점포 상권 과밀(D등급 등) 영향을 받지 않는 비점포·B2B 업종입니다. ` +
+          (v ? `국세청 2025 실신고(${v.name}, 사업자 ${v.avgCount.toLocaleString()}명) 월평균 ${v.monthlyRevMan.toLocaleString()}만 원 · ` : '') +
+          `단순경비율 ${n.simpleRate ?? '-'}%(추정 소득률 ${incomeRate}%) 기준으로 고정비·원가 구조와 정책자금 매칭이 핵심입니다.`;
+        return;
+      }
+
       const compMsg =
         snap.count >= 40
           ? `경쟁 점포 ${snap.count}개로 초밀집 상권`
@@ -1553,6 +1600,7 @@
       }
       state.ntsSelected = null;
       state.ntsVatSelected = null;
+      window.__setStoreModeUI?.();
       const bench = LCLS_BENCHMARKS[state.lclsCd] || LCLS_BENCHMARKS[''];
       document.getElementById('inputCogs').value = bench.cogs;
       document.getElementById('inputTicket').value = bench.ticket;
@@ -1701,6 +1749,88 @@
         return ntsList.filter(i => i.category === cat);
       }
 
+      const B2B_TREND_GUIDES = {
+        'NTS:제조': {
+          summary: '제조업은 입지 상권보다 납품처 다변화, 원재료 단가 변동, 설비 가동률과 매출채권 회수 기간이 수익성을 좌우합니다. 부가세 과세표준 성장세와 함께 원재료·재공품 재고 관리가 핵심입니다.',
+          policy: '추천 정책자금: 중진공 혁신성장·운전자금, 기술보증기금(기보) 기술평가 보증, 신용보증기금 설비·운전자금'
+        },
+        'NTS:건설': {
+          summary: '건설·시공업은 기성금 정산 시차와 외상매출금(미수금)으로 인한 흑자 도산 리스크 관리가 최우선입니다. 수주 잔고 대비 현금 버퍼와 4대보험·하도급 정산 투명성이 심사 핵심입니다.',
+          policy: '추천 정책자금: 신용보증기금 운전자금, 건설공제조합 보증, 매출채권 팩토링, 지역신보 특례'
+        },
+        'NTS:운수': {
+          summary: '운수·물류·택배업은 매장 과밀 규제가 없는 이동형 사업으로, 차량 할부(캐피탈 2금융) 고금리 비중을 낮추고 유류비·수리비 등 사업경비를 가계지출과 분리하는 것이 핵심입니다.',
+          policy: '추천 정책자금: 소진공 운수업 지원자금, 지역신보 대환·운전자금 특례, 화물차 저금리 전환'
+        },
+        'NTS:도매': {
+          summary: '도매·유통업은 박리다매 구조로 매출 규모 대비 원가율(평균 70~80%대)이 높아, 운전자금 회전율과 매입채무·매출채권 만기 불일치 해소가 가장 중요합니다.',
+          policy: '추천 정책자금: 신보 운전자금, 무역보험공사 수출·무역금융, 중진공 긴급경영안정자금'
+        },
+        'NTS:농림어업': {
+          summary: '농·임·어·축산업은 계절성 매출 편차와 면세·과세 매출 혼재가 특징이며, 시설 현대화 및 스마트팜·가공 유통 연계 시 정책자금 우대 한도를 활용할 수 있습니다.',
+          policy: '추천 정책자금: 농림수산업자신용보증기금(농신보), 지자체 농어업 육성자금, 정책 이차보전'
+        },
+        'NTS:기타': {
+          summary: '비점포 전문·금융·에너지·기타 산업은 인적 자본 및 계약 기반 매출 비중이 높으며, 초기 고정비 최소화 및 지식·기술 기반 보증 심사 대비가 유리합니다.',
+          policy: '추천 정책자금: 기보·신보 지식서비스 보증, 소진공 일반경영안정자금, 지자체 특례보증'
+        }
+      };
+
+      window.__setStoreModeUI = () => {
+        document.getElementById('kpiTitle1').textContent = '경쟁 밀집도';
+        document.getElementById('kpiSub1').textContent = '반경 내 동종 업소 수 기준';
+        document.getElementById('kpiTitle2').textContent = '반경 내 업소 수';
+        document.getElementById('kpiUnit2').textContent = '개';
+        document.getElementById('kpiTitle3').textContent = '배후 인구·주거';
+        document.getElementById('kpiTitle4').textContent = '공정위 월평균 매출';
+        document.getElementById('tabBtnCompetitors').textContent = '📊 경쟁점 · 업종 분석';
+        document.getElementById('tabBtnFtc').textContent = '💼 공정위 평균 매출액';
+        document.getElementById('b2bTrendView').classList.add('hidden');
+        document.getElementById('storeCompetitorView').classList.remove('hidden');
+      };
+
+      function setB2BModeUI(groupKey, item, vatInfo) {
+        const guide = B2B_TREND_GUIDES[groupKey] || B2B_TREND_GUIDES['NTS:기타'];
+        document.getElementById('kpiTitle1').textContent = '업종 특성';
+        document.getElementById('kpiGrade').textContent = 'B2B';
+        document.getElementById('kpiGradeLabel').textContent = '비매장·수주형';
+        document.getElementById('kpiSub1').textContent = '점포 과밀 감점 없음';
+
+        document.getElementById('kpiTitle2').textContent = '전국 동종 사업자';
+        document.getElementById('kpiCount').textContent = vatInfo ? vatInfo.avgCount.toLocaleString() : '-';
+        document.getElementById('kpiUnit2').textContent = '명';
+        document.getElementById('kpiFranchise').textContent = `단순경비율 ${item?.simpleRate ?? '-'}% · 기준 ${item?.standardRate ?? '-'}%`;
+
+        document.getElementById('kpiTitle3').textContent = '사업장 소재지';
+        document.getElementById('kpiDensityGrade').textContent = getCurrentAreaTitle().split(' ').slice(0, 2).join(' ') || '전국';
+        document.getElementById('kpiDensityCount').textContent = '지자체·특례 연계';
+        document.getElementById('kpiAreaName').textContent = '소재지 관할 정책자금 기준';
+
+        document.getElementById('kpiTitle4').textContent = '국세청 월평균 매출';
+        document.getElementById('tabBtnCompetitors').textContent = '📈 업계 동향 · B2B 전략';
+        document.getElementById('tabBtnFtc').textContent = '🏛️ 국세청 업태별 매출';
+
+        document.getElementById('storeCompetitorView').classList.add('hidden');
+        document.getElementById('b2bTrendView').classList.remove('hidden');
+        document.getElementById('b2bTrendTitle').textContent = `[${item?.fullName || groupKey.replace('NTS:', '')}] 업계 동향 및 핵심 포인트`;
+        document.getElementById('b2bTrendSummary').textContent = guide.summary;
+        document.getElementById('b2bPolicyBox').innerHTML = `<strong>🏦 ${guide.policy}</strong>`;
+
+        const tbody = document.getElementById('b2bVatTableBody');
+        const allVats = Object.values(ntsVatMap).sort((a, b) => b.monthlyRevMan - a.monthlyRevMan);
+        tbody.innerHTML = allVats.map(v => {
+          const isCur = vatInfo && v.name === vatInfo.name;
+          return `
+            <tr class="${isCur ? 'bg-indigo-50/90 font-bold' : 'hover:bg-slate-50'}">
+              <td class="py-2 px-3 text-slate-800">${v.name}${isCur ? ' <span class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-indigo-600 text-white">선택</span>' : ''}</td>
+              <td class="py-2 px-3 text-right text-slate-600">${v.avgCount.toLocaleString()}명</td>
+              <td class="py-2 px-3 text-right text-slate-700">${v.annualRevMan.toLocaleString()}만 원</td>
+              <td class="py-2 px-3 text-right text-indigo-700 font-semibold">${v.monthlyRevMan.toLocaleString()}만 원</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
       function applyNtsItemToBep(item, isB2B) {
         if (!item) return;
         state.ntsSelected = item;
@@ -1718,6 +1848,9 @@
           document.getElementById('kpiFtcMeta').textContent = `국세청 2025 부가세 실신고 (${vatInfo.name})`;
           document.getElementById('ftcStatusText').textContent = `비점포·B2B 업종 — 국세청 [${vatInfo.name}] 평균 연매출 ${vatInfo.annualRevMan.toLocaleString()}만 원`;
           document.getElementById('ftcTableBody').innerHTML = `<tr><td colspan="6" class="py-5 text-center text-slate-600">비점포·B2B 업종(<strong>${item.fullName}</strong>)으로, <strong>국세청 2025년 부가가치세 신고 현황(${vatInfo.name})</strong> 월평균 <strong>${vatInfo.monthlyRevMan.toLocaleString()}만 원</strong>(단순경비율 ${item.simpleRate ?? '-'}%)을 적용했습니다.</td></tr>`;
+          setB2BModeUI(state.lclsCd, item, vatInfo);
+        } else if (isB2B) {
+          setB2BModeUI(state.lclsCd, item, null);
         }
         updateBepCalculator();
       }
