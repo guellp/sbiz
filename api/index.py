@@ -554,16 +554,25 @@ async def _fetch_bizinfo_notices(client: httpx.AsyncClient, keyword: str):
                 "serviceKey": SERVICE_KEY,
                 "pageNo": 1,
                 "numOfRows": 15,
-                "type": "json",
+                "resultType": "json",
+                "dataType": "json",
                 "hashtags": keyword,
             },
         )
         if res.status_code != 200:
             return {"items": [], "note": f"HTTP {res.status_code} (15157820 활용신청 필요 가능)"}
-        data = res.json()
-        items = extract_items(data)
-        if not items and isinstance(data, dict) and data.get("jsonArray"):
-            items = data.get("jsonArray") or []
+        items = []
+        try:
+            data = res.json()
+            items = extract_items(data)
+            if not items and isinstance(data, dict) and data.get("jsonArray"):
+                items = data.get("jsonArray") or []
+        except Exception:
+            items = extract_xml_items(res.text)
+            if not items:
+                m = re.search(r"<returnAuthMsg>([^<]+)</returnAuthMsg>|<errMsg>([^<]+)</errMsg>", res.text)
+                if m:
+                    return {"items": [], "note": f"공공데이터포털 응답: {m.group(1) or m.group(2)}"}
         notices = []
         for it in items[:6]:
             notices.append({
@@ -594,7 +603,7 @@ async def fetch_industry_insight(lcls_cd: str | None, keyword: str | None):
     async with httpx.AsyncClient(timeout=12.0) as client:
         bsi_actual, bsi_outlook, growth, op_margin, debt_ratio, borrow_dep, icr, bizinfo = await asyncio.gather(
             _fetch_ecos_latest(client, "512Y007", "M", m_start, m_end, "AA", bsi_code),
-            _fetch_ecos_latest(client, "512Y008", "M", m_start, m_end, "AA", bsi_code),
+            _fetch_ecos_latest(client, "512Y008", "M", m_start, m_end, "BA", bsi_code),
             _fetch_ecos_latest(client, "502Y001", "Q", q_start, q_end, fin_code, "M", "2000"),
             _fetch_ecos_latest(client, "502Y002", "Q", q_start, q_end, fin_code, "M", "3000"),
             _fetch_ecos_latest(client, "502Y003", "Q", q_start, q_end, fin_code, "M", "2000"),
