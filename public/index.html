@@ -481,7 +481,7 @@
                   <span>재료 원가율</span>
                   <span id="valCogs" class="font-bold text-slate-900">32%</span>
                 </div>
-                <input id="inputCogs" type="range" min="10" max="65" step="1" value="32" class="w-full accent-indigo-600" />
+                <input id="inputCogs" type="range" min="10" max="90" step="1" value="32" class="w-full accent-indigo-600" />
               </div>
 
               <div>
@@ -501,6 +501,8 @@
               </div>
             </div>
           </div>
+
+          <div id="bepNtsCompareBox" class="hidden p-3 rounded-xl border border-indigo-200 bg-indigo-50/70 text-xs text-slate-700 leading-relaxed"></div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="p-3.5 rounded-xl border border-slate-200 bg-white">
@@ -1267,7 +1269,9 @@
     function updateBepCalculator() {
       const bench = LCLS_BENCHMARKS[state.lclsCd] || LCLS_BENCHMARKS[''];
       const autoAvgRev = state.ftcMonthlyRev || bench.baseRev;
-      const autoSourceLabel = state.ftcMonthlyRev ? '공정위 가맹 평균 매출' : '업태 기준 매출';
+      const autoSourceLabel = state.ntsVatSelected
+        ? `국세청 2025 실신고(${state.ntsVatSelected.name})`
+        : (state.ftcMonthlyRev ? '공정위 가맹 평균 매출' : '업태 기준 매출');
       const actualInputEl = document.getElementById('inputActualRev');
       const rawActual = actualInputEl ? actualInputEl.value.trim() : '';
       const hasCustomRev = rawActual !== '' && !isNaN(Number(rawActual)) && Number(rawActual) >= 0;
@@ -1328,6 +1332,26 @@
       state.lastEstProfit = estProfit;
       state.lastBepRev = bepRev;
       state.lastAvgRev = avgRev;
+
+      const ntsBox = document.getElementById('bepNtsCompareBox');
+      if (ntsBox) {
+        if (state.ntsSelected && state.ntsSelected.simpleRate != null) {
+          const n = state.ntsSelected;
+          const ntsIncomeRate = Math.max(0, 100 - n.simpleRate);
+          const ntsEstProfit = Math.round(avgRev * (ntsIncomeRate / 100));
+          const diffProfit = estProfit - ntsEstProfit;
+          ntsBox.classList.remove('hidden');
+          ntsBox.innerHTML =
+            `<strong>🏛️ 국세청 [${n.code} ${n.name}] 경비율 실반영 비교:</strong> ` +
+            `단순경비율 <strong>${n.simpleRate}%</strong>(국세청 표준 소득률 <strong>${ntsIncomeRate.toFixed(1)}%</strong>) 적용 시 예상 월 소득은 ` +
+            `<strong class="text-indigo-700">+${ntsEstProfit.toLocaleString()}만 원</strong>이며, ` +
+            `현재 입력한 비용·원가율(${cogs}%) 기준 월 순이익(<strong>${estProfit >= 0 ? '+' : ''}${estProfit.toLocaleString()}만 원</strong>)과 ` +
+            `<strong class="${diffProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${diffProfit >= 0 ? '+' : ''}${diffProfit.toLocaleString()}만 원</strong> 차이가 납니다.`;
+        } else {
+          ntsBox.classList.add('hidden');
+        }
+      }
+
       renderAiDiagnosis();
       renderComparePanel();
     }
@@ -1726,18 +1750,20 @@
           dd.querySelectorAll('button[data-nts-idx]').forEach((btn, idx) => {
             btn.addEventListener('click', () => {
               const item = matches[idx];
+              state.ntsSelected = item;
               input.value = `[${item.code}] ${item.fullName}`;
               dd.classList.add('hidden');
               badge.innerHTML = `<span class="text-indigo-900 font-bold">[${item.code}] ${item.name}</span> · <span class="text-emerald-700 font-extrabold">단순경비율 ${item.simpleRate ?? '-'}% / 기준 ${item.standardRate ?? '-'}%</span>`;
 
               if (item.simpleRate != null && item.simpleRate > 0) {
-                const estCogs = Math.min(85, Math.max(15, Math.round(item.simpleRate * 0.55)));
+                const estCogs = Math.min(88, Math.max(12, Math.round(item.simpleRate * 0.55)));
                 const cogsEl = document.getElementById('inputCogs');
-                if (cogsEl) {
-                  cogsEl.value = estCogs;
-                  updateBepCalculator();
-                }
+                if (cogsEl) cogsEl.value = estCogs;
               }
+
+              const vatName = mapNtsCatToVatName(item.category);
+              const vatInfo = ntsVatMap[vatName] || null;
+              state.ntsVatSelected = vatInfo;
 
               const sbizLcls = mapNtsToSbizLcls(item.category);
               if (sbizLcls) {
@@ -1749,18 +1775,17 @@
                 populateMiddleSelect(sbizLcls);
                 fetchFtcSales();
                 fetchCompetitors();
-                showToast(`[${item.name}] 상권 업태 연동 · 단순경비율 ${item.simpleRate}% 반영`);
+                updateBepCalculator();
+                showToast(`[${item.name}] 상권 업태 연동 · 단순경비율 ${item.simpleRate}% BEP 실반영 완료`);
               } else {
-                const vatName = mapNtsCatToVatName(item.category);
-                const vatInfo = ntsVatMap[vatName];
                 if (vatInfo) {
                   state.ftcMonthlyRev = vatInfo.monthlyRevMan;
                   document.getElementById('kpiFtcSales').textContent = `${vatInfo.monthlyRevMan.toLocaleString()}만원`;
                   document.getElementById('kpiFtcMeta').textContent = `국세청 2025 부가세 실신고 (${vatInfo.name})`;
                   document.getElementById('ftcStatusText').textContent = `비점포·B2B 업종 — 국세청 [${vatInfo.name}] 평균 연매출 ${vatInfo.annualRevMan.toLocaleString()}만 원`;
-                  updateBepCalculator();
                 }
-                showToast(`[${item.name}] 비점포·B2B 업종 (단순경비율 ${item.simpleRate}% · 국세청 월평균 ${vatInfo ? vatInfo.monthlyRevMan.toLocaleString() + '만' : '-'})`);
+                updateBepCalculator();
+                showToast(`[${item.name}] 단순경비율 ${item.simpleRate}% · 국세청 월평균 ${vatInfo ? vatInfo.monthlyRevMan.toLocaleString() + '만' : '-'} BEP 실반영 완료`);
               }
             });
           });
