@@ -97,6 +97,8 @@
             <option value="R1">⚽ 업태: 예술·스포츠·여가</option>
             <option value="I1">🏨 업태: 숙박</option>
             <option value="L1">🏢 업태: 부동산</option>
+            <option value="M1">🔬 업태: 과학·기술</option>
+            <option value="N1">🧹 업태: 시설관리·임대</option>
           </select>
 
           <select id="mclsSelect" aria-label="중분류 업종 선택" class="px-3.5 py-1.5 text-xs sm:text-sm font-medium bg-slate-100/80 border border-slate-200/80 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 max-w-[185px]">
@@ -121,6 +123,18 @@
           <button id="exportCsvBtn" type="button" class="px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200/70 rounded-full transition">
             📥 CSV 내보내기
           </button>
+        </div>
+      </div>
+
+      <!-- 국세청 1,541개 전 업종 & 단순/기준경비율 검색 바 -->
+      <div class="relative flex flex-wrap items-center justify-between gap-2 bg-indigo-50/70 border border-indigo-200/70 rounded-2xl px-3 py-2 no-print">
+        <div class="flex items-center gap-2 flex-wrap flex-1 min-w-[240px] relative">
+          <span class="text-[11px] font-extrabold text-indigo-800 whitespace-nowrap">🏛️ 전 업종(1,541) 검색</span>
+          <input id="ntsSearchInput" type="text" placeholder="국세청 업종명·6자리 코드 검색 (예: 택배, 제조, 인테리어, 카페)" class="flex-1 min-w-[180px] px-3 py-1 text-xs bg-white border border-indigo-200 rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-500" autocomplete="off" />
+          <div id="ntsDropdown" class="hidden absolute left-0 right-0 top-full mt-1 max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-2xl shadow-xl z-40 divide-y divide-slate-100 text-xs"></div>
+        </div>
+        <div id="ntsSelectedBadge" class="text-[11px] text-slate-600 font-medium whitespace-nowrap">
+          <span id="ntsCountText">국세청 경비율 로딩 중...</span>
         </div>
       </div>
     </div>
@@ -1599,6 +1613,117 @@
     initCharts();
     populateMiddleSelect('I2', 'I212');
     fetchAllLocationData();
+
+    // === 전 업종 (상권 10대 대분류 동기화 + 국세청 1,541개 업종 검색) ===
+    (async function initFullIndustries() {
+      // 1. 상권 대분류 API 동기화 (10개 전체)
+      try {
+        const res = await fetch('/api/upjong?action=large');
+        const list = await res.json();
+        if (Array.isArray(list) && list.length > 0) {
+          const sel = document.getElementById('lclsSelect');
+          const cur = sel.value;
+          const existing = new Set(Array.from(sel.options).map(o => o.value));
+          list.forEach(item => {
+            if (item.code && !existing.has(item.code)) {
+              const opt = document.createElement('option');
+              opt.value = item.code;
+              opt.textContent = `📌 업태: ${item.name}`;
+              sel.appendChild(opt);
+            }
+          });
+          sel.value = cur;
+        }
+      } catch {}
+
+      // 2. 국세청 1,541개 전 업종 로드
+      let ntsList = [];
+      const badge = document.getElementById('ntsSelectedBadge');
+      try {
+        const res = await fetch('/data/nts_expense_rates.json');
+        const data = await res.json();
+        ntsList = data.items || [];
+        document.getElementById('ntsCountText').textContent = `${ntsList.length.toLocaleString()}개 업종 · 단순/기준경비율 준비 완료`;
+      } catch {
+        document.getElementById('ntsCountText').textContent = '국세청 업종 데이터 로드 실패';
+      }
+
+      function mapNtsToSbizLcls(cat) {
+        if (!cat) return null;
+        if (cat.includes('음식')) return 'I2';
+        if (cat.includes('소매') || cat.includes('도매')) return 'G2';
+        if (cat.includes('숙박')) return 'I1';
+        if (cat.includes('부동산')) return 'L1';
+        if (cat.includes('보건')) return 'Q1';
+        if (cat.includes('교육')) return 'P1';
+        if (cat.includes('오락') || cat.includes('스포츠') || cat.includes('예술')) return 'R1';
+        if (cat.includes('전문') || cat.includes('과학') || cat.includes('기술') || cat.includes('정보')) return 'M1';
+        if (cat.includes('임대') || cat.includes('사업지원')) return 'N1';
+        if (cat.includes('서비스')) return 'S2';
+        return null; // 제조, 건설, 운수, 농업 등 비점포/B2B 업종
+      }
+
+      const input = document.getElementById('ntsSearchInput');
+      const dd = document.getElementById('ntsDropdown');
+
+      input.addEventListener('input', (e) => {
+        const kw = e.target.value.trim().toLowerCase();
+        if (!kw || ntsList.length === 0) {
+          dd.classList.add('hidden');
+          return;
+        }
+        const matches = ntsList.filter(i => i.code.includes(kw) || i.fullName.toLowerCase().includes(kw)).slice(0, 30);
+        if (matches.length === 0) {
+          dd.innerHTML = '<div class="px-3 py-2 text-slate-400">일치하는 업종이 없습니다.</div>';
+        } else {
+          dd.innerHTML = matches.map((m, idx) => `
+            <button type="button" data-nts-idx="${idx}" class="w-full text-left px-3 py-2 hover:bg-indigo-50 flex items-center justify-between gap-2">
+              <span><strong class="text-indigo-700">${m.code}</strong> ${m.fullName}</span>
+              <span class="text-[11px] text-slate-500 whitespace-nowrap">단순 ${m.simpleRate ?? '-'}% / 기준 ${m.standardRate ?? '-'}%</span>
+            </button>
+          `).join('');
+          dd.querySelectorAll('button[data-nts-idx]').forEach((btn, idx) => {
+            btn.addEventListener('click', () => {
+              const item = matches[idx];
+              input.value = `[${item.code}] ${item.fullName}`;
+              dd.classList.add('hidden');
+              badge.innerHTML = `<span class="text-indigo-900 font-bold">[${item.code}] ${item.name}</span> · <span class="text-emerald-700 font-extrabold">단순경비율 ${item.simpleRate ?? '-'}% / 기준 ${item.standardRate ?? '-'}%</span>`;
+
+              if (item.simpleRate != null && item.simpleRate > 0) {
+                const estCogs = Math.min(85, Math.max(15, Math.round(item.simpleRate * 0.55)));
+                const cogsEl = document.getElementById('inputCogs');
+                if (cogsEl) {
+                  cogsEl.value = estCogs;
+                  updateBepCalculator();
+                }
+              }
+
+              const sbizLcls = mapNtsToSbizLcls(item.category);
+              if (sbizLcls) {
+                const sel = document.getElementById('lclsSelect');
+                sel.value = sbizLcls;
+                state.lclsCd = sbizLcls;
+                state.mclsCd = '';
+                state.sclsCd = '';
+                populateMiddleSelect(sbizLcls);
+                fetchFtcSales();
+                fetchCompetitors();
+                showToast(`[${item.name}] 상권 업태 연동 · 단순경비율 ${item.simpleRate}% 반영`);
+              } else {
+                showToast(`[${item.name}] 비점포·B2B 업종 (단순경비율 ${item.simpleRate}% · 기준 ${item.standardRate}%)`);
+              }
+            });
+          });
+        }
+        dd.classList.remove('hidden');
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#ntsSearchInput') && !e.target.closest('#ntsDropdown')) {
+          dd.classList.add('hidden');
+        }
+      });
+    })();
   </script>
 </body>
 </html>
