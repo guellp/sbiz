@@ -8,10 +8,17 @@ from urllib.parse import unquote
 import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
 
 load_dotenv()
 
 app = FastAPI(title="상권레이더 Pro 무료 전국 상권분석 서버")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 BASE_URL = "https://apis.data.go.kr/B553077/api/open/sdsc2"
 FTC_BASE_URL = "https://apis.data.go.kr/1130000/FftcAreaIndutyAvrStatsService"
