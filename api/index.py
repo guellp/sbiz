@@ -720,8 +720,18 @@ def _norm_addr(addr: str | None) -> str:
     return re.sub(r"[\s()]+", "", addr or "")
 
 
+def _strip_detail_addr(raw: str | None) -> str:
+    s = (raw or "").strip()
+    if not s:
+        return ""
+    s = s.split(",", 1)[0].strip()
+    s = re.sub(r"\([^)]*\)", " ", s).strip()
+    s = re.sub(r"\s+(?:지하?\d*층|\d+층|\d+호|B\d+층?|[A-Za-z가-힣]*동\s*\d+호).*$", "", s, flags=re.IGNORECASE).strip()
+    return re.sub(r"\s+", " ", s)
+
+
 async def geocode_place(q: str):
-    query = q.strip()
+    query = _strip_detail_addr(q) or q.strip()
     if not query:
         raise HTTPException(status_code=400, detail="검색어를 입력해 주세요.")
 
