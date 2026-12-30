@@ -1653,16 +1653,38 @@
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 8000);
       try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=kr&limit=1&q=${encodeURIComponent(q)}`, { signal: controller.signal });
-        clearTimeout(timer);
-        const list = await res.json();
-        if (!list || list.length === 0) {
-          showToast(`"${q}"에 해당하는 위치를 찾을 수 없습니다.`);
-          return;
+        let lat = null;
+        let lng = null;
+        let alreadySnapped = false;
+
+        try {
+          const geoRes = await fetch(`/api/competitors?action=geocode&q=${encodeURIComponent(q)}`, { signal: controller.signal });
+          if (geoRes.ok) {
+            const geo = await geoRes.json();
+            if (Number.isFinite(geo.lat) && Number.isFinite(geo.lng)) {
+              lat = geo.lat;
+              lng = geo.lng;
+              alreadySnapped = Boolean(geo.snapped);
+            }
+          }
+        } catch (_) {}
+
+        if (lat === null || lng === null) {
+          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=kr&limit=1&q=${encodeURIComponent(q)}`, { signal: controller.signal });
+          const list = await res.json();
+          if (!list || list.length === 0) {
+            clearTimeout(timer);
+            showToast(`"${q}"에 해당하는 위치를 찾을 수 없습니다.`);
+            return;
+          }
+          lat = Number(parseFloat(list[0].lat).toFixed(6));
+          lng = Number(parseFloat(list[0].lon).toFixed(6));
         }
-        state.centerLat = Number(parseFloat(list[0].lat).toFixed(6));
-        state.centerLng = Number(parseFloat(list[0].lon).toFixed(6));
-        state.pendingAddressSnap = q;
+
+        clearTimeout(timer);
+        state.centerLat = lat;
+        state.centerLng = lng;
+        state.pendingAddressSnap = alreadySnapped ? '' : q;
         map.setView([state.centerLat, state.centerLng], state.radius >= 1000 ? 14 : 15);
         fetchAllLocationData();
       } catch {

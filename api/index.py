@@ -28,6 +28,8 @@ RAW_KEY = os.getenv("DATA_GO_KR_KEY", "").strip()
 SERVICE_KEY = unquote(RAW_KEY) if "%" in RAW_KEY else RAW_KEY
 ECOS_API_KEY = os.getenv("ECOS_API_KEY", "").strip()
 KOSIS_API_KEY = os.getenv("KOSIS_API_KEY", "").strip()
+KAKAO_REST_API_KEY = os.getenv("KAKAO_REST_API_KEY", "").strip()
+VWORLD_API_KEY = os.getenv("VWORLD_API_KEY", "").strip()
 
 FRANCHISE_KEYWORDS = (
     "스타벅스", "메가엠지씨", "메가MGC", "컴포즈", "빽다방", "이디야",
@@ -714,10 +716,97 @@ async def fetch_industry_insight(lcls_cd: str | None, keyword: str | None):
     return result
 
 
+def _norm_addr(addr: str | None) -> str:
+    return re.sub(r"[\s()]+", "", addr or "")
+
+
+async def geocode_place(q: str):
+    query = q.strip()
+    if not query:
+        raise HTTPException(status_code=400, detail="검색어를 입력해 주세요.")
+
+    async with httpx.AsyncClient(timeout=8.0) as client:
+        # 1순위: 카카오 로컬 API (키 설정 시)
+        if KAKAO_REST_API_KEY:
+            headers = {"Authorization": f"KakaoAK {KAKAO_REST_API_KEY}"}
+            for ep in ("address.json", "keyword.json"):
+                try:
+                    r = await client.get(f"https://dapi.kakao.com/v2/local/search/{ep}", params={"query": query}, headers=headers)
+                    if r.status_code == 200:
+                        docs = r.json().get("documents") or []
+                        if docs:
+                            return {
+                                "lat": round(float(docs[0]["y"]), 6),
+                                "lng": round(float(docs[0]["x"]), 6),
+                                "source": f"kakao_{ep.split('.')[0]}",
+                                "snapped": True,
+                            }
+                except Exception:
+                    pass
+
+        # 2순위: 국토부 브이월드 API (키 설정 시)
+        if VWORLD_API_KEY:
+            for addr_type in ("ROAD", "PARCEL"):
+                try:
+                    r = await client.get(
+                        "https://api.vworld.kr/req/address",
+                        params={"service": "address", "request": "getcoord", "version": "2.0", "crs": "epsg:4326", "address": query, "refine": "true", "simple": "false", "format": "json", "type": addr_type, "key": VWORLD_API_KEY},
+                    )
+                    if r.status_code == 200:
+                        pt = (((r.json().get("response") or {}).get("result") or {}).get("point")) or {}
+                        if pt.get("x") and pt.get("y"):
+                            return {
+                                "lat": round(float(pt["y"]), 6),
+                                "lng": round(float(pt["x"]), 6),
+                                "source": f"vworld_{addr_type.lower()}",
+                                "snapped": True,
+                            }
+                except Exception:
+                    pass
+
+        # 3순위: OpenStreetMap Nominatim + 업종 무관 소진공 점포 좌표 정밀 보정
+        try:
+            r = await client.get(
+                "https://nominatim.openstreetmap.org/search",
+                params={"format": "json", "countrycodes": "kr", "limit": 1, "q": query},
+                headers={"User-Agent": "sbiz-radar-pro/1.0"},
+            )
+            r.raise_for_status()
+            items = r.json()
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=f"위치 검색 요청 실패: {exc}")
+
+    if not items:
+        raise HTTPException(status_code=404, detail=f'"{query}"에 해당하는 위치를 찾을 수 없습니다.')
+
+    lat = round(float(items[0]["lat"]), 6)
+    lng = round(float(items[0]["lon"]), 6)
+    source = "nominatim"
+    snapped = False
+
+    target_norm = _norm_addr(query)
+    if SERVICE_KEY and re.search(r"\d", target_norm):
+        try:
+            nearby = await fetch_stores(lat, lng, 500, None, None, None)
+            for s in nearby.get("stores") or []:
+                s_addr = _norm_addr(s.get("address"))
+                if s_addr and (s_addr == target_norm or s_addr.endswith(target_norm)):
+                    lat = round(float(s["lat"]), 6)
+                    lng = round(float(s["lng"]), 6)
+                    source = "nominatim+sbiz_snap"
+                    snapped = True
+                    break
+        except Exception:
+            pass
+
+    return {"lat": lat, "lng": lng, "source": source, "snapped": snapped}
+
+
 @app.get("/{full_path:path}")
 async def vercel_dispatch(
     full_path: str,
     action: str | None = Query(None),
+    q: str | None = Query(None),
     lat: float | None = Query(None),
     lng: float | None = Query(None),
     radius: int = Query(500, le=2000),
@@ -728,6 +817,8 @@ async def vercel_dispatch(
     stdg_cd: str | None = Query(None),
     keyword: str | None = Query(None),
 ):
+    if action == "geocode" and q:
+        return await geocode_place(q)
     if action == "industry_insight":
         return await fetch_industry_insight(inds_lcls_cd, keyword)
     if action == "large":
