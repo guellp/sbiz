@@ -1212,6 +1212,24 @@
         if (!res.ok) throw new Error(data.detail || 'API 조회 오류');
 
         state.stores = (data.stores || []).sort((a, b) => a.distance - b.distance);
+        if (state.pendingAddressSnap && state.stores.length > 0) {
+          const normAddr = (str) => String(str || '').replace(/\s+/g, '').replace(/[()]/g, '');
+          const targetAddr = normAddr(state.pendingAddressSnap);
+          state.pendingAddressSnap = '';
+          if (/\d/.test(targetAddr)) {
+            const exactStore = state.stores.find((s) => {
+              const addr = normAddr(s.address);
+              return addr && (addr === targetAddr || addr.endsWith(targetAddr));
+            });
+            if (exactStore && exactStore.distance > 15 && Number.isFinite(exactStore.lat) && Number.isFinite(exactStore.lng)) {
+              state.centerLat = Number(parseFloat(exactStore.lat).toFixed(6));
+              state.centerLng = Number(parseFloat(exactStore.lng).toFixed(6));
+              map.setView([state.centerLat, state.centerLng], state.radius >= 1000 ? 14 : 15);
+              showToast(`정확한 건물 좌표(${exactStore.address})로 중심을 보정했습니다.`);
+              return fetchAllLocationData();
+            }
+          }
+        }
         state.totalCount = data.totalCount ?? state.stores.length;
         fetchPopulation(data.areaInfo?.stdgCd || '');
 
@@ -1644,6 +1662,7 @@
         }
         state.centerLat = Number(parseFloat(list[0].lat).toFixed(6));
         state.centerLng = Number(parseFloat(list[0].lon).toFixed(6));
+        state.pendingAddressSnap = q;
         map.setView([state.centerLat, state.centerLng], state.radius >= 1000 ? 14 : 15);
         fetchAllLocationData();
       } catch {
