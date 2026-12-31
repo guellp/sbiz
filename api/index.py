@@ -20,6 +20,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+def _http_client(timeout: float = 15.0) -> httpx.AsyncClient:
+    """Cloud Run 등에서 apis.data.go.kr IPv6 라우팅 지연/타임아웃을 방지하기 위해 IPv4를 사용합니다."""
+    return httpx.AsyncClient(
+        timeout=timeout,
+        transport=httpx.AsyncHTTPTransport(local_address="0.0.0.0", retries=1),
+    )
+
 BASE_URL = "https://apis.data.go.kr/B553077/api/open/sdsc2"
 FTC_BASE_URL = "https://apis.data.go.kr/1130000/FftcAreaIndutyAvrStatsService"
 POP_BASE_URL = "https://apis.data.go.kr/1741000/stdgPpltnHhStus"
@@ -124,7 +132,7 @@ async def fetch_stores(
     if inds_scls_cd:
         params["indsSclsCd"] = inds_scls_cd
 
-    async with httpx.AsyncClient(timeout=15.0) as client:
+    async with _http_client(timeout=15.0) as client:
         res = await client.get(f"{BASE_URL}/storeListInRadius", params=params)
         res.raise_for_status()
         data = res.json()
@@ -169,7 +177,7 @@ async def fetch_stores(
 async def fetch_large_upjong():
     if not SERVICE_KEY:
         raise HTTPException(status_code=500, detail="DATA_GO_KR_KEY가 필요합니다.")
-    async with httpx.AsyncClient(timeout=15.0) as client:
+    async with _http_client(timeout=15.0) as client:
         res = await client.get(
             f"{BASE_URL}/largeUpjongList",
             params={"serviceKey": SERVICE_KEY, "type": "json"},
@@ -182,7 +190,7 @@ async def fetch_large_upjong():
 async def fetch_middle_upjong(inds_lcls_cd: str):
     if not SERVICE_KEY:
         raise HTTPException(status_code=500, detail="DATA_GO_KR_KEY가 필요합니다.")
-    async with httpx.AsyncClient(timeout=15.0) as client:
+    async with _http_client(timeout=15.0) as client:
         res = await client.get(
             f"{BASE_URL}/middleUpjongList",
             params={"serviceKey": SERVICE_KEY, "indsLclsCd": inds_lcls_cd, "type": "json"},
@@ -194,7 +202,7 @@ async def fetch_middle_upjong(inds_lcls_cd: str):
 async def fetch_small_upjong(inds_lcls_cd: str, inds_mcls_cd: str):
     if not SERVICE_KEY:
         raise HTTPException(status_code=500, detail="DATA_GO_KR_KEY가 필요합니다.")
-    async with httpx.AsyncClient(timeout=15.0) as client:
+    async with _http_client(timeout=15.0) as client:
         res = await client.get(
             f"{BASE_URL}/smallUpjongList",
             params={"serviceKey": SERVICE_KEY, "indsLclsCd": inds_lcls_cd, "indsMclsCd": inds_mcls_cd, "type": "json"},
@@ -214,7 +222,7 @@ async def fetch_ftc_sales(lcls_cd: str | None, region: str | None):
         endpoint = "getAreaIndutyAvrSrvcStats"
 
     last_msg = None
-    async with httpx.AsyncClient(timeout=15.0) as client:
+    async with _http_client(timeout=15.0) as client:
         for yr in ("2024", "2023", "2022", "2021", "2020"):
             res = await client.get(
                 f"{FTC_BASE_URL}/{endpoint}",
@@ -279,7 +287,7 @@ async def fetch_population(stdg_cd: str | None, lat: float | None, lng: float | 
     if not SERVICE_KEY:
         raise HTTPException(status_code=500, detail="DATA_GO_KR_KEY가 필요합니다.")
 
-    async with httpx.AsyncClient(timeout=15.0) as client:
+    async with _http_client(timeout=15.0) as client:
         if not stdg_cd and lat is not None and lng is not None:
             try:
                 s_res = await client.get(
@@ -394,7 +402,7 @@ async def fetch_facilities(lat: float, lng: float, radius: int):
     ]
 
     async def query_overpass(query_str: str):
-        async with httpx.AsyncClient(timeout=8.0) as client:
+        async with _http_client(timeout=8.0) as client:
             for ep in endpoints:
                 try:
                     res = await client.post(ep, data={"data": query_str})
@@ -414,7 +422,7 @@ async def fetch_facilities(lat: float, lng: float, radius: int):
         ]
         found = []
         seen_names = set()
-        async with httpx.AsyncClient(timeout=6.0) as client:
+        async with _http_client(timeout=6.0) as client:
             responses = await asyncio.gather(
                 *[
                     client.get(
@@ -639,7 +647,7 @@ async def fetch_industry_insight(lcls_cd: str | None, keyword: str | None):
     fin_code = cfg["fin"]
     biz_kw = (keyword or cfg["bizKeyword"]).strip()
 
-    async with httpx.AsyncClient(timeout=12.0) as client:
+    async with _http_client(timeout=12.0) as client:
         (
             bsi_act_series,
             bsi_out_series,
@@ -735,7 +743,7 @@ async def geocode_place(q: str):
     if not query:
         raise HTTPException(status_code=400, detail="검색어를 입력해 주세요.")
 
-    async with httpx.AsyncClient(timeout=8.0) as client:
+    async with _http_client(timeout=8.0) as client:
         # 1순위: 카카오 로컬 API (키 설정 시)
         if KAKAO_REST_API_KEY:
             headers = {"Authorization": f"KakaoAK {KAKAO_REST_API_KEY}"}
